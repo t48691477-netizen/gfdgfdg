@@ -27,7 +27,30 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'arena-three-dev-alias',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url && req.url.split('?')[0] === '/arena-three.js') {
+              req.url = '/src/arena-three.ts';
+            }
+            next();
+          });
+        },
+      },
     ],
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          'arena-three': path.resolve(__dirname, 'src/arena-three.ts'),
+        },
+        output: {
+          entryFileNames: (chunkInfo) =>
+            chunkInfo.name === 'arena-three' ? 'arena-three.js' : 'assets/[name]-[hash].js',
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
