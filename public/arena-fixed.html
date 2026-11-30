@@ -93,7 +93,7 @@
   #onlineHud {
     display: none;
     position: fixed;
-    top: 12px;
+    top: calc(10px + var(--sat));
     left: 50%;
     transform: translateX(-50%);
     z-index: 7;
@@ -161,36 +161,33 @@
   body.ingame #slots { display: flex; }
   body.ingame #hud { display: block; }
   body.ingame #topR { display: flex; }
-  #joy { position: absolute; left: 28px; bottom: 36px; width: 130px; height: 130px; border-radius: 50%;
+  #joy { position: absolute; left: 26px; bottom: 34px; width: 128px; height: 128px; border-radius: 50%;
     background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.25); touch-action: none; z-index: 5; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
-    background: rgba(233,69,96,.85); box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; }
-  #atk { position: absolute; right: 28px; bottom: 44px; width: 96px; height: 96px; border-radius: 50%;
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: rgba(233,69,96,.88); box-shadow: 0 2px 10px rgba(0,0,0,.4); pointer-events: none; }
+  #atk { position: absolute; right: 24px; bottom: 34px; width: 106px; height: 106px; border-radius: 50%;
     border: 3px solid rgba(255,255,255,.5); background: radial-gradient(circle at 35% 30%, #ff7a90, #e94560 70%);
     font-size: 40px; color: #fff; padding: 0; cursor: pointer; box-shadow: 0 4px 18px rgba(233,69,96,.5);
     touch-action: none; transition: transform .06s, opacity .1s; z-index: 5; }
-  #spBtn { display: none; position: absolute; right: 22px; bottom: 224px; width: 66px; height: 66px; border-radius: 50%; padding: 0; z-index: 5; touch-action: none;
+  #spBtn { display: none; position: absolute; right: 26px; bottom: 214px; width: 64px; height: 64px; border-radius: 50%; padding: 0; z-index: 5; touch-action: none;
     border: 3px solid rgba(255,220,120,.8); background: radial-gradient(circle at 35% 30%, #7a6cff, #4a3fb8 75%); color: #fff; box-shadow: 0 0 16px rgba(122,108,255,.6); }
   body.ingame #spBtn { display: block; }
-  #spBtn #spI { font-size: 30px; display: block; line-height: 1; }
-  #spBtn small { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: bold 24px sans-serif; text-shadow: 0 0 6px #000; }
+  #spBtn #spI { font-size: 28px; display: block; line-height: 1; }
+  #spBtn small { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: bold 22px sans-serif; text-shadow: 0 0 6px #000; }
   #spBtn.cd { filter: grayscale(.85) brightness(.55); box-shadow: none; }
-  @media (orientation: landscape) and (max-height: 520px) { #spBtn { bottom: 176px; right: 24px; width: 56px; height: 56px; } }
   .card .ab { white-space: pre-line; }
-  #fpBtn { display: none; position: absolute; left: 14px; top: 132px; width: 46px; height: 46px; border-radius: 12px; padding: 0; font-size: 22px;
+  #fpBtn { display: none; position: absolute; left: 14px; top: 132px; width: 44px; height: 44px; border-radius: 12px; padding: 0; font-size: 21px;
     border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; z-index: 6; touch-action: none; }
   body.ingame #fpBtn { display: block; }
   #fpBtn.on { background: #e94560; border-color: #fff; }
-  #aimBtn { display: none; position: absolute; right: 136px; bottom: 60px; width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 28px;
+  #aimBtn { display: none; position: absolute; right: 142px; bottom: 48px; width: 62px; height: 62px; border-radius: 50%; padding: 0; font-size: 26px;
     border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: #fff; z-index: 5; touch-action: none; }
   body.ingame #aimBtn.vis { display: block; }
   #aimBtn.on { background: #e94560; border-color: #fff; box-shadow: 0 0 16px rgba(233,69,96,.8); }
-  @media (orientation: landscape) and (max-height: 520px) { #aimBtn { right: 124px; bottom: 36px; width: 56px; height: 56px; font-size: 24px; } }
-  #atk { width: 112px !important; height: 112px !important; right: 20px !important; bottom: 36px !important; }
-  #atkK { display: block; font-size: 42px; pointer-events: none; }
+  #atkK { display: block; font-size: 40px; pointer-events: none; }
   #atk.down { box-shadow: 0 0 26px rgba(255,255,255,.55), 0 4px 18px rgba(233,69,96,.5); }
   #atk.cd { opacity: .6; }
-  #slots { position: absolute; right: 18px; bottom: 156px; gap: 8px; z-index: 5; touch-action: none; }
+  #slots { position: absolute; right: 20px; bottom: 150px; gap: 8px; z-index: 5; touch-action: none; }
   .slot { position: relative; width: 52px; height: 52px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25);
     background: rgba(255,255,255,.08); font-size: 26px; color: #fff; padding: 0; opacity: .35; touch-action: none; }
   .slot.owned { opacity: 1; }
@@ -207,9 +204,9 @@
   #chips { margin-top: 4px; font: bold 13px sans-serif; color: #ffd166; }
   #fpsBadge { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.35);
     font: 600 11px/1.4 monospace; color: #7bdff2; opacity: .85; }
-  #teamHud { display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
-    gap: 6px; padding: 5px 10px; border-radius: 12px; background: rgba(9,13,30,.72);
-    border: 1.5px solid rgba(255,255,255,.16); backdrop-filter: blur(4px); pointer-events: none;
+  #teamHud { display: none; position: fixed; top: calc(10px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 6;
+    gap: 6px; padding: 5px 10px; border-radius: 12px; background: rgba(9,13,30,.9);
+    border: 1.5px solid rgba(255,255,255,.16); pointer-events: none;
     font: 800 12px/1.2 sans-serif; color: #fff; white-space: nowrap; }
   body.ingame #teamHud.vis { display: flex; align-items: center; }
   .th-item { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 8px;
@@ -228,7 +225,8 @@
 
   /* ---------- экраны меню (современный тактический дизайн) ---------- */
   .screen { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center;
-    padding: 24px 20px 28px; overflow-y: auto; touch-action: pan-y; scroll-behavior: smooth;
+    padding: calc(20px + var(--sat)) calc(18px + var(--sar)) calc(26px + var(--sab)) calc(18px + var(--sal));
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; scroll-behavior: smooth;
     background-color: #080b18;
     background-image:
       radial-gradient(ellipse 85% 55% at 50% 0%, rgba(44, 62, 138, .44), transparent 70%),
@@ -238,7 +236,8 @@
       linear-gradient(90deg, rgba(130, 150, 255, .045) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px; }
   .screen.show { display: flex; }
-  .screen.dim { background: rgba(7, 10, 22, .88); backdrop-filter: blur(8px); justify-content: center; }
+  .screen.dim { background: rgba(7, 10, 22, .9); backdrop-filter: blur(8px); justify-content: center; }
+  body.touch .screen.dim { backdrop-filter: none; background: rgba(7, 10, 22, .93); }
   .screen h1 { font-size: clamp(36px, 5vw, 54px); font-weight: 900; letter-spacing: 3px; line-height: 1;
     background: linear-gradient(180deg, #ffffff 0%, #ffd5dd 52%, #ff6b83 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -283,19 +282,32 @@
   .seg button { flex: 1; padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
     color: #dbe0ff; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .14s, border-color .14s; }
   .seg button.on { background: #e94560; border-color: #fff; color: #fff; }
-  @media (max-width: 820px) {
-    .menu-shell { grid-template-columns: 1fr; max-width: 480px; gap: 14px; }
-    .menu-hero { padding: 16px 14px; }
+  @media (max-width: 960px) {
+    .menu-shell { grid-template-columns: 1fr; max-width: 520px; gap: 14px; }
+    .menu-hero { padding: 18px 14px; }
     #menuPrev { width: 220px; height: 185px; }
+  }
+  @media (max-width: 540px) {
+    .menu-topbar { margin-bottom: 10px; gap: 10px; }
+    .menu-hero { padding: 14px 12px; border-radius: 20px; }
+    .menu-stage { margin: 8px 0 6px; }
+    #menuPrev { width: 185px; height: 155px; }
     .menu-subgrid { grid-template-columns: 1fr; }
+    .btn.primary { padding: 15px 18px; font-size: 19px; }
+    .seg button { font-size: 11.5px; padding: 8px 4px; }
+    #mapList { grid-template-columns: 1fr !important; }
+    .map-thumb-wrap { width: 70px; height: 70px; }
+    .row { padding: 12px 13px; gap: 10px; }
+    .row b { font-size: 14.5px; }
+    .row small { font-size: 12px; }
+  }
+  @media (max-width: 640px) {
+    #teamHud { top: calc(60px + var(--sat)); max-width: calc(100vw - 120px); flex-wrap: wrap; justify-content: center; font-size: 11px; padding: 4px 8px; }
+    #onlineHud { top: calc(58px + var(--sat)); font-size: 11px; padding: 4px 10px; }
+    #streakBanner { top: calc(92px + var(--sat)); font-size: 12.5px; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    #joy { width: 110px; height: 110px; bottom: 20px; left: 24px; }
-    #knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-    #atk { width: 84px; height: 84px; bottom: 22px; right: 26px; font-size: 34px; }
-    #slots { bottom: 116px; right: 20px; }
-    .slot { width: 46px; height: 46px; }
-    .screen { padding: 14px 16px; }
+    .screen { padding: calc(12px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal)); }
     .menu-topbar { margin-bottom: 8px; }
     .menu-shell { grid-template-columns: 1fr 1fr; max-width: 780px; gap: 14px; }
     .menu-hero { padding: 10px 12px; }
@@ -304,13 +316,13 @@
     .btn.primary { padding: 12px 18px; font-size: 19px; }
     .menu-nav-btn { padding: 9px 12px; }
     .menu-nav-ic { width: 32px; height: 32px; font-size: 16px; }
-    .grid { grid-template-columns: repeat(3, 1fr); max-width: 720px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 740px; }
   }
-  #edBar { display: flex; gap: 6px; width: 100%; padding: 8px; background: rgba(0,0,0,.45); }
+  #edBar { display: flex; gap: 6px; width: 100%; padding: calc(8px + var(--sat)) calc(8px + var(--sar)) 8px calc(8px + var(--sal)); background: rgba(0,0,0,.45); }
   #edBar button { min-width: 44px; height: 42px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.1); color: #fff; font-size: 18px; cursor: pointer; }
   #edName { flex: 1; min-width: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; padding: 0 10px; font-size: 16px; user-select: text; -webkit-user-select: text; }
   #ec { flex: 1; width: 100%; min-height: 0; touch-action: none; background: #0d1020; }
-  #edTools { display: flex; gap: 6px; overflow-x: auto; width: 100%; padding: 8px; background: rgba(0,0,0,.45); touch-action: pan-x; }
+  #edTools { display: flex; gap: 6px; overflow-x: auto; width: 100%; padding: 8px calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal)); background: rgba(0,0,0,.45); touch-action: pan-x; }
   #edTools button { flex: none; width: 46px; height: 46px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); font-size: 24px; color: #fff; padding: 0; cursor: pointer; }
   #edTools button.on { border-color: #ffd166; background: rgba(255,209,102,.25); }
   .edrow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -487,13 +499,20 @@
   }
   #streakBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
-  /* ================= адаптивное управление: ПК / телефон / разворот ================= */
+  /* ================= адаптивное управление: ПК / планшет / телефон / разворот ================= */
   :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
   body.rot { position: fixed; left: 0; top: 0; transform-origin: 0 0; }
   body.rot .screen { touch-action: pan-x; }
-  body.ingame #joy { left: calc(28px + var(--sal)); bottom: calc(36px + var(--sab)); }
-  body.ingame #atk { right: calc(20px + var(--sar)) !important; bottom: calc(36px + var(--sab)) !important; }
-  #camBtn, #rotBtn { display: none; position: absolute; top: 64px; width: 42px; height: 42px; border-radius: 12px; padding: 0; font-size: 19px; z-index: 6;
+  body.ingame #hud { top: calc(10px + var(--sat)); left: calc(12px + var(--sal)); }
+  body.ingame #topR { top: calc(10px + var(--sat)); right: calc(12px + var(--sar)); }
+  body.ingame #fpBtn { left: calc(12px + var(--sal)); top: calc(126px + var(--sat)); }
+  body.ingame #bossBar { top: calc(118px + var(--sat)); left: calc(14px + var(--sal)); right: calc(14px + var(--sar)); }
+  body.ingame #joy { left: calc(24px + var(--sal)); bottom: calc(30px + var(--sab)); }
+  body.ingame #atk { right: calc(22px + var(--sar)); bottom: calc(30px + var(--sab)); }
+  body.ingame #slots { right: calc(18px + var(--sar)); bottom: calc(146px + var(--sab)); }
+  body.ingame #spBtn { right: calc(22px + var(--sar)); bottom: calc(210px + var(--sab)); }
+  body.ingame #aimBtn { right: calc(138px + var(--sar)); bottom: calc(44px + var(--sab)); }
+  #camBtn, #rotBtn { display: none; position: absolute; top: calc(60px + var(--sat)); width: 42px; height: 42px; border-radius: 12px; padding: 0; font-size: 19px; z-index: 6;
     border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; touch-action: none; }
   #camBtn { right: calc(12px + var(--sar)); } #rotBtn { right: calc(62px + var(--sar)); }
   body.ingame #camBtn { display: block; } body.touch.ingame #rotBtn { display: block; }
@@ -507,26 +526,56 @@
   body.desktop.ingame #spBtn { right: 22px; bottom: 22px; }
   body.desktop.ingame #aimBtn.vis { right: 100px; bottom: 28px; }
   body.desktop .slot::before { content: attr(data-k); position: absolute; left: 4px; top: 1px; font: bold 10px sans-serif; color: rgba(255,255,255,.6); }
-  body.cl #slots { bottom: 156px; right: calc(20px + var(--sar)); }
-  body.cl #spBtn { right: calc(150px + var(--sar)); bottom: 44px; width: 58px; height: 58px; }
-  body.cl #aimBtn { right: calc(218px + var(--sar)); bottom: 48px; width: 54px; height: 54px; font-size: 24px; }
+  /* Планшеты (iPad / Android Tablet) */
+  body.tablet.ingame #hud { top: calc(14px + var(--sat)); left: calc(18px + var(--sal)); }
+  body.tablet.ingame #topR { top: calc(14px + var(--sat)); right: calc(18px + var(--sar)); }
+  body.tablet.ingame #camBtn { top: calc(68px + var(--sat)); right: calc(18px + var(--sar)); }
+  body.tablet.ingame #rotBtn { top: calc(68px + var(--sat)); right: calc(68px + var(--sar)); }
+  body.tablet.ingame #fpBtn { left: calc(18px + var(--sal)); top: calc(136px + var(--sat)); }
+  body.tablet.ingame #joy { width: 138px; height: 138px; left: calc(34px + var(--sal)); bottom: calc(36px + var(--sab)); }
+  body.tablet.ingame #knob { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+  body.tablet.ingame #atk { width: 114px; height: 114px; right: calc(34px + var(--sar)); bottom: calc(36px + var(--sab)); }
+  body.tablet.ingame #atkK { font-size: 42px; }
+  body.tablet.ingame #slots { right: calc(30px + var(--sar)); bottom: calc(164px + var(--sab)); gap: 9px; }
+  body.tablet.ingame #spBtn { right: calc(34px + var(--sar)); bottom: calc(230px + var(--sab)); width: 68px; height: 68px; }
+  body.tablet.ingame #aimBtn { right: calc(162px + var(--sar)); bottom: calc(54px + var(--sab)); width: 64px; height: 64px; }
+  /* Телефоны в альбомной ориентации (низкая высота) */
+  body.cl.ingame #hud { top: calc(8px + var(--sat)); left: calc(12px + var(--sal)); }
+  body.cl.ingame #topR { top: calc(8px + var(--sat)); right: calc(12px + var(--sar)); }
+  body.cl.ingame #camBtn { top: calc(56px + var(--sat)); right: calc(12px + var(--sar)); }
+  body.cl.ingame #rotBtn { top: calc(56px + var(--sat)); right: calc(60px + var(--sar)); }
+  body.cl.ingame #fpBtn { left: calc(12px + var(--sal)); top: calc(116px + var(--sat)); width: 40px; height: 40px; font-size: 19px; }
+  body.cl.ingame #bossBar { top: calc(54px + var(--sat)); left: calc(168px + var(--sal)); right: calc(136px + var(--sar)); }
+  body.cl.ingame #joy { width: 108px; height: 108px; left: calc(18px + var(--sal)); bottom: calc(18px + var(--sab)); }
+  body.cl.ingame #knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  body.cl.ingame #atk { width: 86px; height: 86px; right: calc(18px + var(--sar)); bottom: calc(18px + var(--sab)); }
+  body.cl.ingame #atkK { font-size: 34px; }
+  body.cl.ingame #slots { right: calc(18px + var(--sar)); bottom: calc(114px + var(--sab)); gap: 6px; }
+  body.cl .slot { width: 44px; height: 44px; font-size: 22px; }
+  body.cl.ingame #spBtn { right: calc(116px + var(--sar)); bottom: calc(24px + var(--sab)); width: 56px; height: 56px; }
+  body.cl #spBtn #spI { font-size: 25px; }
+  body.cl.ingame #aimBtn { right: calc(182px + var(--sar)); bottom: calc(26px + var(--sab)); width: 52px; height: 52px; font-size: 22px; }
   body.cl.desktop #spBtn { right: 22px; bottom: 22px; } body.cl.desktop #aimBtn.vis { right: 96px; bottom: 28px; }
   body.cl.desktop #slots { right: 50%; bottom: 16px; }
   body.cl #hint { max-width: 50vw; font-size: 11px; }
-  body.cl #joy { width: 110px; height: 110px; } body.cl #knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-  body.cl .slot { width: 46px; height: 46px; }
-  body.cl .screen { padding-top: 16px; } body.cl .screen h1 { font-size: 32px; }
+  body.cl .screen { padding-top: calc(14px + var(--sat)); } body.cl .screen h1 { font-size: 32px; }
   body.cl #menuPrev { width: 170px; height: 145px; margin: 0 0 6px; }
   body.cl .btn.primary { padding: 12px 20px; font-size: 20px; } body.cl .btn { padding: 10px 16px; margin: 4px 0; }
-  body.cl .grid { grid-template-columns: repeat(3, 1fr); max-width: 640px; }
+  body.cl .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 720px; }
+  /* Узкие телефоны (портретная ориентация) */
   body.narrow #info { font-size: 12px; }
-  body.narrow #joy { width: 112px; height: 112px; left: calc(14px + var(--sal)); bottom: calc(24px + var(--sab)); }
-  body.narrow #knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-  body.narrow #atk { width: 96px !important; height: 96px !important; right: calc(14px + var(--sar)) !important; bottom: calc(24px + var(--sab)) !important; }
-  body.narrow #aimBtn { right: calc(118px + var(--sar)); bottom: calc(28px + var(--sab)); width: 52px; height: 52px; font-size: 22px; }
-  body.narrow #slots { right: calc(14px + var(--sar)); bottom: calc(130px + var(--sab)); gap: 6px; }
-  body.narrow .slot { width: 46px; height: 46px; font-size: 23px; }
-  body.narrow #spBtn { right: calc(16px + var(--sar)); bottom: calc(190px + var(--sab)); width: 58px; height: 58px; }
+  body.narrow #hpWrap { width: 132px; height: 18px; }
+  body.narrow #hpText { font-size: 12px; line-height: 14px; }
+  body.narrow.ingame #fpBtn { left: calc(12px + var(--sal)); top: calc(120px + var(--sat)); width: 40px; height: 40px; font-size: 19px; }
+  body.narrow.ingame #joy { width: 110px; height: 110px; left: calc(12px + var(--sal)); bottom: calc(20px + var(--sab)); }
+  body.narrow.ingame #knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  body.narrow.ingame #atk { width: 92px; height: 92px; right: calc(12px + var(--sar)); bottom: calc(20px + var(--sab)); }
+  body.narrow.ingame #atkK { font-size: 36px; }
+  body.narrow.ingame #aimBtn { right: calc(114px + var(--sar)); bottom: calc(24px + var(--sab)); width: 52px; height: 52px; font-size: 22px; }
+  body.narrow.ingame #slots { right: calc(12px + var(--sar)); bottom: calc(122px + var(--sab)); gap: 6px; }
+  body.narrow .slot { width: 44px; height: 44px; font-size: 22px; }
+  body.narrow.ingame #spBtn { right: calc(14px + var(--sar)); bottom: calc(178px + var(--sab)); width: 56px; height: 56px; }
+  body.narrow #spBtn #spI { font-size: 25px; }
   input[type=range] { accent-color: #e94560; touch-action: pan-y; }
   /* ---------- регистрация по нику и серверная синхронизация ---------- */
   #nickBadge { display: inline-flex; align-items: center; gap: 8px;
@@ -799,20 +848,45 @@
 
   let bgGrad = null, horizonGrad = null, horizonGradKey = '', _darkGrad = null, _darkGradKey = '';
   let W = 0, H = 0, dpr = 1, dprScale = 1.0, forceRot = false, rotOn = false;
+  function detectInitialInputKind() {
+    try {
+      const hasCoarse = !!(window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches));
+      const noHover = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+      const hasTouch = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
+      const mobileUa = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk/i.test(navigator.userAgent || '');
+      const iPadOs = (navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(navigator.userAgent || '');
+      if (hasCoarse || iPadOs || (hasTouch && (noHover || mobileUa || Math.min(window.innerWidth || 9999, window.innerHeight || 9999) <= 1280))) {
+        return 'touch';
+      }
+    } catch (e) {}
+    return 'desktop';
+  }
+  let inputKind = detectInitialInputKind();
+  const ctrlKind = () => (save.ctrl === 'touch' || save.ctrl === 'desktop') ? save.ctrl : inputKind;
+  function isDesk() { return ctrlKind() === 'desktop'; }
+
   function resize() {
     const iw = window.innerWidth, ih = window.innerHeight, bs = document.body.style;
     rotOn = forceRot && ih > iw;
     if (rotOn) { W = ih; H = iw; bs.width = W + 'px'; bs.height = H + 'px'; bs.transform = `translateX(${iw}px) rotate(90deg)`; }
     else { W = iw; H = ih; bs.width = bs.height = bs.transform = ''; }
+    const isTouchDev = (ctrlKind() === 'touch');
     const rawDpr = window.devicePixelRatio || 1;
-    const capDpr = save.gfx === 'fast' ? 1.0 : (save.gfx === 'high' ? 1.35 : 1.15);
-    const maxPixels = save.gfx === 'fast' ? 800000 : (save.gfx === 'high' ? 1850000 : 1120000);
+    const capDpr = save.gfx === 'fast'
+      ? (isTouchDev ? 0.92 : 1.0)
+      : (save.gfx === 'high' ? (isTouchDev ? 1.25 : 1.35) : (isTouchDev ? 1.05 : 1.15));
+    const maxPixels = save.gfx === 'fast'
+      ? (isTouchDev ? 620000 : 800000)
+      : (save.gfx === 'high' ? (isTouchDev ? 1350000 : 1850000) : (isTouchDev ? 840000 : 1120000));
     let targetDpr = Math.min(rawDpr, capDpr) * dprScale;
     const pix = W * H * targetDpr * targetDpr;
     if (pix > maxPixels) targetDpr = Math.sqrt(maxPixels / Math.max(1, W * H));
     dpr = Math.max(0.58, targetDpr);
     const cl = document.body.classList;
-    cl.toggle('rot', rotOn); cl.toggle('cl', W > H && H <= 520); cl.toggle('narrow', W < 480);
+    const isCl = W > H && H <= 520;
+    const isNarrow = W < 480;
+    const isTablet = isTouchDev && !isCl && !isNarrow && Math.min(W, H) >= 540 && Math.max(W, H) >= 740;
+    cl.toggle('rot', rotOn); cl.toggle('cl', isCl); cl.toggle('narrow', isNarrow); cl.toggle('tablet', isTablet);
     cv.width = Math.max(1, (W * dpr) | 0); cv.height = Math.max(1, (H * dpr) | 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bgGrad = null;
@@ -825,22 +899,6 @@
   // ================= ЗВУК (МНОГОСЛОЙНЫЙ СИНТЕЗ + ФИЛЬТРАЦИЯ + КОМПРЕССОР) =================
   let audio = null, masterComp = null, masterWarm = null, masterGain = null, noiseBuf = null, stepFlip = 0;
   let lockTried = false, lastTouchTs = 0;
-  function detectInitialInputKind() {
-    try {
-      const hasCoarse = !!(window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches));
-      const noHover = !!(window.matchMedia && matchMedia('(hover: none)').matches);
-      const hasTouch = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
-      const mobileUa = /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk/i.test(navigator.userAgent || '');
-      const iPadOs = (navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(navigator.userAgent || '');
-      if (hasCoarse || iPadOs || (hasTouch && (noHover || mobileUa || Math.min(window.innerWidth || 9999, window.innerHeight || 9999) <= 1024))) {
-        return 'touch';
-      }
-    } catch (e) {}
-    return 'desktop';
-  }
-  let inputKind = detectInitialInputKind();
-  const ctrlKind = () => (save.ctrl === 'touch' || save.ctrl === 'desktop') ? save.ctrl : inputKind;
-  function isDesk() { return ctrlKind() === 'desktop'; }
 
   function tryLockOnce() {
     if (lockTried || save.orient === 'auto' || ctrlKind() !== 'touch') return; lockTried = true;
@@ -1649,7 +1707,7 @@
       const d = Math.hypot(i - mid, j - mid);
       const wave = Math.sin(i * 0.36 + 0.7) * 1.8 + Math.cos(j * 0.34 - 0.5) * 1.5;
       if (Math.abs(i - mid - Math.sin(j * 0.28) * 1.4) <= 1.0 || Math.abs(j - mid - Math.cos(i * 0.28) * 1.4) <= 1.0) m[i][j] = '=';
-      else if (d + wave > 8.0 && d + wave < 15.5 && rng() < 0.36) m[i][j] = '_';
+      else if (d + wave > 8.0 && d + wave < 16.0 && (Math.sin(i * 0.22 + 0.4) * Math.cos(j * 0.21 - 0.6) > 0.12)) m[i][j] = '_';
       else if (d > 4.6 && rng() < 0.082) m[i][j] = rng() < 0.32 ? '*' : '#';
     });
     g[mid][mid] = 'P';
@@ -1684,8 +1742,8 @@
       const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
       if (edge) { m[i][j] = (i % 4 === 0 || j % 4 === 0) ? '*' : '#'; return; }
       const d = Math.hypot(i - mid, j - mid);
-      if (Math.abs(i - mid) <= 1 && rng() < 0.72 || Math.abs(j - mid) <= 1 && rng() < 0.72) m[i][j] = '=';
-      else if (d < 13.0 && rng() < 0.42) m[i][j] = '_';
+      if (Math.abs(i - mid) <= 1 || Math.abs(j - mid) <= 1) m[i][j] = '=';
+      else if (d < 12.2) m[i][j] = '_';
       else if (d > 4.6 && rng() < 0.09) m[i][j] = rng() < 0.35 ? '*' : '#';
     });
     g[mid][mid] = 'P';
@@ -1721,7 +1779,7 @@
       const d = Math.hypot(i - mid, j - mid);
       const dune = Math.sin(i * 0.31 - j * 0.24) * 2.2;
       if (d + dune * 0.45 <= 7.2) m[i][j] = '=';
-      else if (rng() < 0.24) m[i][j] = '_';
+      else if (Math.sin(i * 0.19 - j * 0.15 + 0.8) > 0.28) m[i][j] = '_';
       else if (d > 5.0 && rng() < 0.082) m[i][j] = rng() < 0.35 ? '*' : '#';
     });
     g[mid][mid] = 'P';
@@ -1754,8 +1812,8 @@
       const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
       if (edge) { m[i][j] = (i + j) % 3 === 0 ? '*' : '#'; return; }
       const d = Math.hypot(i - mid, j - mid);
-      if (d < 7.2 && rng() < 0.65) m[i][j] = '=';
-      else if (d > 8 && rng() < 0.28) m[i][j] = '_';
+      if (d + Math.sin(i * 0.35 + j * 0.25) * 1.1 < 7.0) m[i][j] = '=';
+      else if (d > 7.8 && (Math.cos(i * 0.21 + 0.5) * Math.sin(j * 0.20 - 0.3) > 0.14)) m[i][j] = '_';
       else if (d > 4.8 && rng() < 0.084) m[i][j] = rng() < 0.45 ? '*' : '#';
     });
     g[mid][mid] = 'P';
@@ -1788,8 +1846,8 @@
       const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
       if (edge) { m[i][j] = (i % 3 === 0 || j % 3 === 0) ? '*' : '#'; return; }
       const d = Math.hypot(i - mid, j - mid);
-      if (Math.abs(i - mid) <= 1 && rng() < 0.6) m[i][j] = '=';
-      else if (d > 7.2 && rng() < 0.25) m[i][j] = '_';
+      if (Math.abs(i - mid - Math.sin(j * 0.24) * 1.3) <= 1.15) m[i][j] = '=';
+      else if (d > 6.8 && (Math.sin(i * 0.20 - 0.7) * Math.cos(j * 0.22 + 0.4) > 0.18)) m[i][j] = '_';
       else if (d > 4.8 && rng() < 0.09) m[i][j] = rng() < 0.38 ? '*' : '#';
     });
     g[mid][mid] = 'P';
@@ -1823,8 +1881,8 @@
       const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
       if (edge) { m[i][j] = (i % 5 === 0 || j % 5 === 0) ? '*' : '#'; return; }
       const d = Math.hypot(i - mid, j - mid);
-      if (Math.abs(j - mid) <= 1 && i >= 7 && i <= 32 && rng() < 0.72) m[i][j] = '=';
-      else if (d <= 11.5 && rng() < 0.34) m[i][j] = '_';
+      if (Math.abs(j - mid) <= 1 && i >= 7 && i <= 32) m[i][j] = '=';
+      else if (d <= 10.5) m[i][j] = '_';
       else if (Math.hypot(i - 7, j - mid) > 3.8 && Math.hypot(i - 31, j - mid) > 3.8 && rng() < 0.062) m[i][j] = rng() < 0.45 ? '*' : '#';
     });
     g[7][mid] = 'B';
@@ -1878,7 +1936,7 @@
         else if (rng() < 0.026) r += 'C';
         else if (rng() < 0.014) r += 'g';
         else if (rng() < 0.014) r += 'h';
-        else if (rng() < 0.22) r += '_';
+        else if (Math.sin(i * 0.20 + 0.9) * Math.cos(j * 0.20 - 0.4) > 0.22) r += '_';
         else r += '.';
       }
       rows.push(r);
@@ -1913,7 +1971,7 @@
         else if (((i % 8 === 0 || j % 8 === 0) && (i + j) % 5 !== 0) || ((i * 3 + j * 7) % 19 === 0 && Math.hypot(i - 3, j - 3) > 4)) r += ((i + j) % 6 === 0) ? '*' : '#';
         else if ((i * 11 + j * 13) % 31 === 0) r += 'C';
         else if ((i * 7 + j * 3) % 53 === 0 && Math.hypot(i - 3, j - 3) > 6) r += 'D';
-        else if ((i + j) % 7 === 0) r += '_';
+        else if (Math.sin(i * 0.23 - 0.5) * Math.cos(j * 0.21 + 0.7) > 0.26) r += '_';
         else r += '.';
       }
       rows.push(r);
@@ -3074,8 +3132,9 @@
     ctx.globalAlpha = 1;
     ctx.lineJoin = 'bevel';
     const ca = h ? Math.cos(h) : 1, sa = h ? Math.sin(h) : 0;
-    const detail = mesh.fancy && !fpv && depth < 10.0;
-    const strokeFace = depth < 16.5;
+    const isTouch = (ctrlKind() === 'touch');
+    const detail = mesh.fancy && !fpv && depth < (isTouch ? 7.5 : 10.0);
+    const strokeFace = depth < (isTouch ? 12.5 : 16.5);
     const mv = mesh.v;
     for (let vi = 0; vi < mv.length; vi++) {
       const v = mv[vi];
@@ -3315,8 +3374,9 @@
     faceScratch.sort((a, b) => b.sortDepth - a.sortDepth);
     ctx.lineJoin = 'bevel';
     const needClip = fpv || depth < 2.6;
-    const strokeDecals = depth < 12;
-    const strokeMain = depth < 15.5;
+    const isTouchM = (ctrlKind() === 'touch');
+    const strokeDecals = depth < (isTouchM ? 7.5 : 12);
+    const strokeMain = depth < (isTouchM ? 12.5 : 15.5);
     for (let i = 0; i < fCount; i++) {
       const o = faceScratch[i], ix = o.idx, ilen = ix.length, vb = o.vBase;
       ctx.beginPath();
@@ -3562,7 +3622,7 @@
         const h2 = Math.sin((vx * 0.17 - vz * 0.15) + ph2) * 0.72;
         const h3 = Math.cos((vx * 0.29 + vz * 0.25) + ph3) * 0.34;
         let y = (h1 + h2 + h3) * 0.85 * reliefMult;
-        if (stepped) y = y * 0.60 + (Math.round(y * 2.2) / 2.2) * 0.40;
+        if (stepped) y = y * 0.88 + (Math.round(y * 1.8) / 1.8) * 0.12;
         elevV[vi * elevStride + vj] = y;
       }
     }
@@ -3570,14 +3630,14 @@
     const baseRgb = parseCssColorRgb(curMap.floor, [24, 30, 54]);
     const altRgb = parseCssColorRgb(curMap.floorAlt || curMap.floor, baseRgb);
     const pathRgb = parseCssColorRgb(curMap.pathCol || curMap.floor, baseRgb);
-    const mults = [0.60, 0.74, 0.88, 1.02, 1.17, 1.33];
-    terrainPal = new Array(18);
+    const mults = [0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15, 1.20, 1.26];
+    terrainPal = new Array(36);
     const types = [baseRgb, altRgb, pathRgb];
     for (let t = 0; t < 3; t++) {
       const c = types[t];
-      for (let s = 0; s < 6; s++) {
+      for (let s = 0; s < 12; s++) {
         const m = mults[s];
-        terrainPal[t * 6 + s] = rgbStr(c[0] * m, c[1] * m, c[2] * m);
+        terrainPal[t * 12 + s] = rgbStr(c[0] * m, c[1] * m, c[2] * m);
       }
     }
 
@@ -3591,9 +3651,9 @@
         const h00 = elevV[idx], h10 = elevV[idx + 1];
         const h01 = elevV[idx + elevStride], h11 = elevV[idx + elevStride + 1];
         const hAvg = (h00 + h10 + h01 + h11) * 0.25;
-        const slope = (h00 - h11) * 1.35 + (h01 - h10) * 0.55 + hAvg * 0.65;
-        const sBin = clamp(Math.floor((slope + 1.55) * (6 / 3.1)), 0, 5);
-        tileShade[i * gridW + j] = tIdx * 6 + sBin;
+        const slope = (h00 - h11) * 0.92 + (h01 - h10) * 0.42 + hAvg * 0.74;
+        const sBin = clamp(Math.floor((slope + 1.45) * (12 / 2.9)), 0, 11);
+        tileShade[i * gridW + j] = tIdx * 12 + sBin;
       }
     }
   }
@@ -5468,13 +5528,14 @@
   const _edgeAltX = new Float64Array(64), _edgeAltZ = new Float64Array(64);
 
   const _flPx = new Float64Array(2500), _flPy = new Float64Array(2500), _flPd = new Float64Array(2500);
-  const _flBuckets = Array.from({ length: 18 }, () => []);
+  const _flBuckets = Array.from({ length: 36 }, () => []);
   const _flEdgeI = new Int16Array(128), _flEdgeJ = new Int16Array(128), _flEdgeB = new Uint8Array(128);
 
   function drawFloor() {
     const hw = gridW, hh = gridH;
     const pi = cellI(player.z), pj = cellJ(player.x);
-    const rad = fpv ? 22 : 16;
+    const isTouch = (ctrlKind() === 'touch');
+    const rad = fpv ? (isTouch ? 18 : 22) : (isTouch ? 14 : 16);
     const i0 = Math.max(0, pi - rad), i1 = Math.min(gridH - 1, pi + rad);
     const j0 = Math.max(0, pj - rad), j1 = Math.min(gridW - 1, pj + rad);
     const rows = i1 - i0 + 1, cols = j1 - j0 + 1, vCols = cols + 1;
@@ -5499,7 +5560,7 @@
       }
     }
 
-    for (let b = 0; b < 18; b++) _flBuckets[b].length = 0;
+    for (let b = 0; b < 36; b++) _flBuckets[b].length = 0;
     let edgeN = 0;
     const pad = 44;
 
@@ -5527,17 +5588,22 @@
       }
     }
 
-    for (let b = 0; b < 18; b++) {
+    for (let b = 0; b < 36; b++) {
       const list = _flBuckets[b];
       if (!list.length) continue;
       ctx.beginPath();
       for (let m = 0; m < list.length; m++) {
         const p = list[m], ci = p >> 8, cj = p & 255;
         const k00 = ci * vCols + cj, k10 = k00 + 1, k01 = k00 + vCols, k11 = k01 + 1;
-        ctx.moveTo(_flPx[k00], _flPy[k00]);
-        ctx.lineTo(_flPx[k10], _flPy[k10]);
-        ctx.lineTo(_flPx[k11], _flPy[k11]);
-        ctx.lineTo(_flPx[k01], _flPy[k01]);
+        const x0 = _flPx[k00], y0 = _flPy[k00];
+        const x1 = _flPx[k10], y1 = _flPy[k10];
+        const x2 = _flPx[k11], y2 = _flPy[k11];
+        const x3 = _flPx[k01], y3 = _flPy[k01];
+        const cx = (x0 + x1 + x2 + x3) * 0.25, cy = (y0 + y1 + y2 + y3) * 0.25;
+        ctx.moveTo(x0 + (x0 > cx ? 0.45 : -0.45), y0 + (y0 > cy ? 0.45 : -0.45));
+        ctx.lineTo(x1 + (x1 > cx ? 0.45 : -0.45), y1 + (y1 > cy ? 0.45 : -0.45));
+        ctx.lineTo(x2 + (x2 > cx ? 0.45 : -0.45), y2 + (y2 > cy ? 0.45 : -0.45));
+        ctx.lineTo(x3 + (x3 > cx ? 0.45 : -0.45), y3 + (y3 > cy ? 0.45 : -0.45));
         ctx.closePath();
       }
       ctx.fillStyle = terrainPal[b]; ctx.fill();
@@ -5550,28 +5616,6 @@
       const idx = gi * st + gj;
       fillQuad3Zero(x0, elevV[idx], z0, x1, elevV[idx + 1], z0, x1, elevV[idx + st + 1], z1, x0, elevV[idx + st], z1, terrainPal[_flEdgeB[m]]);
     }
-
-    // Сетка поверхности, обтекающая рельеф
-    const gRad = Math.min(rad, 12);
-    const gi0 = Math.max(0, pi - gRad) - i0, gi1 = Math.min(gridH - 1, pi + gRad) - i0 + 1;
-    const gj0 = Math.max(0, pj - gRad) - j0, gj1 = Math.min(gridW - 1, pj + gRad) - j0 + 1;
-    ctx.beginPath();
-    for (let ci = gi0; ci <= gi1; ci++) {
-      const rOff = ci * vCols;
-      for (let cj = gj0; cj <= gj1; cj++) {
-        const k = rOff + cj;
-        if (_flPd[k] < NEAR) continue;
-        const ax = _flPx[k], ay = _flPy[k];
-        if (ax < -80 || ax > W + 80 || ay < -80 || ay > H + 80) continue;
-        if (cj < gj1 && _flPd[k + 1] >= NEAR) {
-          ctx.moveTo(ax, ay); ctx.lineTo(_flPx[k + 1], _flPy[k + 1]);
-        }
-        if (ci < gi1 && _flPd[k + vCols] >= NEAR) {
-          ctx.moveTo(ax, ay); ctx.lineTo(_flPx[k + vCols], _flPy[k + vCols]);
-        }
-      }
-    }
-    ctx.strokeStyle = curMap.grid; ctx.lineWidth = 1.15; ctx.stroke();
 
     // Красная граница арены вдоль высот крайних вершин
     ctx.beginPath();
@@ -5764,7 +5808,8 @@
       renderListScratch[rCount++] = ro;
     };
     const px = player.x, pz = player.z;
-    const cullR = fpv ? 30 : Math.max(22, camDist * 1.55);
+    const isTouchR = (ctrlKind() === 'touch');
+    const cullR = fpv ? (isTouchR ? 24 : 30) : Math.max(20, camDist * (isTouchR ? 1.42 : 1.55));
     const minD = fpv ? -1.2 : 0.55;
 
     for (let i = 0; i < wallList.length; i++) {
@@ -6000,12 +6045,13 @@
     }
 
     if (curMap.ambCol) {
+      const ambMaxD = isTouchR ? 20 : 26;
       ctx.fillStyle = curMap.ambCol;
       for (let i = 0; i < ambParticles.length; i++) {
         const ap = ambParticles[i]; projOut(ap.x, ap.y + (ap.gy || 0), ap.z);
-        if (_pd < NEAR || _pd > 26) continue;
+        if (_pd < NEAR || _pd > ambMaxD) continue;
         const r = Math.max(1.2, (_fCached / _pd) * ap.sz);
-        ctx.globalAlpha = clamp((1 - _pd / 26) * (0.45 + 0.35 * Math.sin(time * 2.5 + ap.ph)), 0, 0.85);
+        ctx.globalAlpha = clamp((1 - _pd / ambMaxD) * (0.45 + 0.35 * Math.sin(time * 2.5 + ap.ph)), 0, 0.85);
         if (r < 3.2) ctx.fillRect(_px - r, _py - r, r * 2, r * 2);
         else { ctx.beginPath(); ctx.arc(_px, _py, r, 0, TAU); ctx.fill(); }
       }
@@ -6545,7 +6591,7 @@
     save.orient = b.dataset.o; lockTried = false; persist(); syncSet();
     try { if (save.orient === 'auto') screen.orientation.unlock(); else { tryLockOnce(); screen.orientation.lock(save.orient).catch(() => {}); } } catch (e) {}
   });
-  $('segCtrl').querySelectorAll('button').forEach(b => b.onclick = () => { save.ctrl = b.dataset.c; persist(); syncSet(); });
+  $('segCtrl').querySelectorAll('button').forEach(b => b.onclick = () => { save.ctrl = b.dataset.c; persist(); resize(); syncSet(); });
   $('rSens').oninput = (e) => { save.sens = parseFloat(e.target.value) || 1; persist(); syncSet(); };
   $('bRot').onclick = () => { forceRot = !forceRot; resize(); syncSet(); };
   $('rotBtn').onclick = () => { forceRot = !forceRot; resize(); syncSet(); };
@@ -6876,7 +6922,7 @@
             slowStreak = 0;
             resize();
           }
-        } else if (fps >= 59 && avgWork < 8.5 && dprScale < 1.0 && save.gfx !== 'fast') {
+        } else if (fps >= 59 && avgWork < (ctrlKind() === 'touch' ? 7.5 : 8.5) && dprScale < 1.0 && save.gfx !== 'fast') {
           slowStreak = 0;
           fastStreak++;
           if (fastStreak >= 8) {
