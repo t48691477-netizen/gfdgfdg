@@ -192,7 +192,7 @@
         if (hitsSolid(cx, cz, 0.58)) continue;
         if (hasLosBetween(cx, cz, player.x, player.z)) continue;
         const distPlayer = Math.hypot(cx - player.x, cz - player.z);
-        if (distPlayer < 5.0 || distPlayer > 14.0) continue;
+        if (distPlayer < 4.5 || distPlayer > 10.5) continue;
         const distBot = Math.hypot(cx - b.x, cz - b.z);
         const score = 4.5 - distBot;
         if (score > bestScore) {
@@ -331,17 +331,18 @@
     const holdFire = false;
     let stateName = 'engage';
 
-    const reach = wObj ? Math.max(2.35, wObj.range * 0.96) : 2.35;
+    const reachMult = ctx.reachMult || 1;
+    const reach = (wObj ? Math.max(2.35, wObj.range * 0.96) : 2.35) * reachMult;
 
     if (los) {
       if (isRanged) {
-        // Дальний бой: оптимальная огневая дистанция, плотный стрейф-дуэль и короткий пик при долгом откате
-        const idealMin = Math.min(4.6, (wObj.range || 10) * 0.36);
-        const idealMax = Math.min(11.5, (wObj.range || 10) * 0.85);
+        // Дальний бой: оптимальная огневая дистанция в пределах ограниченной дальности стрельбы
+        const idealMin = Math.min(4.2, (wObj.range || 10) * 0.36);
+        const idealMax = Math.min(9.2, (wObj.range || 10) * 0.76);
         const perpX = (-dz / d) * b.aiFeintDir;
         const perpZ = (dx / d) * b.aiFeintDir;
 
-        const canQuickPeek = b.atkCd > 0.42 && d > 5.5 && d < 12.5 && diff.peekSkill > 0.6;
+        const canQuickPeek = b.atkCd > 0.42 && d > 5.0 && d < 10.5 && diff.peekSkill > 0.6;
         if (canQuickPeek) {
           if (!b.aiCoverPt || b.aiCoverT <= 0) {
             const pt = findPeekCoverPoint(b, player, ctx.hitsSolid, ctx.hasLosBetween);

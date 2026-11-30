@@ -1361,7 +1361,7 @@
       BL(.105, [0, .72, 0], [255, 245, 190], AG('head', GL)),
       BO(.14, .06, .02, [0, -.36, .545], [80, 225, 245], D1),
       ...ARMS(c, GLD, .04, .56, .88), ...LEGS(sh(c, .55), GLD, -.43, .21, .92),
-      ...FACE(.32, .05, .16, .82)
+      ...FACE(.345, .07, .15, .78)
     ],
     prism: (c) => [
       part(prismMesh(3, .62, .86, -PI / 2), [0, .09, 0], c, 0, TN),
@@ -1379,7 +1379,7 @@
       BP(.11, .24, [-.62, .25, .08], sh(c, 1.35), AG('orbit', GL)),
       BP(.11, .24, [.62, .25, -.08], sh(c, 1.35), AG('orbit', GL)),
       ...ARMS(sh(c, .85), sh(c, 1.35), .12, .58, .86), ...LEGS([35, 95, 128], [165, 245, 255], -.58, .22, .88),
-      ...FACE(.42, .11, .16, .78)
+      ...FACE(.435, .11, .16, .78)
     ],
     hex: (c) => [
       part(prismMesh(6, .52, .84), [0, .09, 0], c, 0, TN),
@@ -1391,14 +1391,14 @@
       ...FACE(.455, .17, .18, .92), ...BLUSH(.455, .03, .31, .56)
     ],
     cylinder: (c) => [
-      part(prismMesh(8, .48, .84), [0, .09, 0], c, 0, TN),
-      TP(8, .53, .53, .09, [0, .36, 0], [92, 96, 108]),
-      TP(8, .53, .53, .09, [0, -.22, 0], [92, 96, 108]),
-      TP(8, .42, .42, .05, [0, .54, 0], [225, 105, 40], AG('head')),
+      part(prismMesh(8, .48, .84, PI / 8), [0, .09, 0], c, 0, TN),
+      TP(8, .53, .53, .09, [0, .36, 0], [92, 96, 108], null, PI / 8),
+      TP(8, .53, .53, .09, [0, -.22, 0], [92, 96, 108], null, PI / 8),
+      TP(8, .42, .42, .05, [0, .54, 0], [225, 105, 40], AG('head'), PI / 8),
       BL(.065, [0, .6, 0], GLD, AG('head', GL)),
       TP(6, .06, .06, .34, [-.26, .22, -.46], GRY), TP(6, .06, .06, .34, [.26, .22, -.46], GRY),
       ...ARMS(sh(c, .9), [92, 96, 108], .18, .6, .95), ...LEGS([70, 74, 86], [235, 145, 65], -.43, .22, .95),
-      ...FACE(.472, .09, .18, .88)
+      ...FACE(.452, .09, .17, .86)
     ],
     tower: (c) => [
       BV(.36, .72, .36, .06, [0, .11, 0], c, TN),
@@ -1415,7 +1415,7 @@
       BL(.085, [0, .78, 0], [255, 215, 90], AG('head', GL)),
       WG(.08, .22, .16, [-.46, -.05, -.12], sh(c, 1.25)), WG(.08, .22, .16, [.46, -.05, -.12], sh(c, 1.25)),
       ...ARMS(c, [255, 160, 75], .02, .54, .86), ...LEGS(DK, [255, 145, 80], -.43, .21, .9),
-      ...FACE(.28, .11, .095, .52, null, false)
+      ...FACE(.305, .08, .1, .55, null, false)
     ],
     crystal: (c) => [
       part(crystalMesh(), [0, .12, 0], c, 0, TN),
@@ -1435,7 +1435,7 @@
       BO(.14, .02, .06, [-.26, -.26, .24], [120, 235, 255], AG('legL', GL)),
       BO(.14, .02, .06, [.26, -.26, .24], [120, 235, 255], AG('legR', GL)),
       ...ARMS(sh(c, .85), [120, 225, 255], .12, .68, .78),
-      ...FACE(.635, .12, .2, .52, null, false)
+      ...FACE(.598, .12, .19, .52, null, false)
     ],
     penta: (c) => [
       part(prismMesh(5, .54, .84, .9425), [0, .09, 0], c, 0, TN),
@@ -1525,22 +1525,16 @@
     BV(.46, .37, .46, .11, [0, .1, 0], BOT_COLOR, TN),
     BO(.48, .08, .48, [0, .02, 0], [54, 62, 58]),
     BO(.47, .055, .47, [0, -.12, 0], [64, 52, 44]), BO(.09, .055, .02, [0, -.12, .475], GLD, D1),
-    BL(.065, [0, .06, .48], [255, 85, 70], { dc: 1, g: 1 }),
     // Наспинный тактический ранец / энергоблок
     BV(.24, .22, .12, .03, [0, .1, -.47], [68, 76, 88]),
     BL(.05, [-.12, .12, -.56], [255, 95, 70], GL), BL(.05, [.12, .12, -.56], [255, 95, 70], GL),
-    // Шлем, козырёк, злое лицо и антенна
+    // Шлем, козырёк, лицо и антенна
     BV(.51, .11, .51, .05, [0, .5, 0], [82, 90, 108], AG('head')),
     BO(.18, .045, .03, [0, .5, .51], [225, 82, 72], AG('head', D1)),
     TP(6, .028, .025, .28, [.24, .72, 0], DK, AG('head')), BL(.065, [.24, .89, 0], [255, 70, 60], AG('head', GL)),
     TP(6, .024, .02, .2, [-.24, .68, 0], DK, AG('head')),
-    { m: EYE_M, o: [-.19, .18, .46], c: [250, 240, 230], r: 0, s: .92, dc: 1 },
-    { m: EYE_M, o: [.19, .18, .46], c: [250, 240, 230], r: 0, s: .92, dc: 1 },
-    { m: PUP_M, o: [-.19, .17, .48], c: [255, 50, 50], r: 0, s: .92, dc: 2, g: 1 },
-    { m: PUP_M, o: [.19, .17, .48], c: [255, 50, 50], r: 0, s: .92, dc: 2, g: 1 },
-    BO(.13, .024, .02, [-.19, .33, .46], DK, D2), BO(.13, .024, .02, [.19, .33, .46], DK, D2),
-    BO(.17, .045, .02, [0, -.01, .46], [40, 22, 30], D1),
-    BO(.025, .03, .02, [-.075, .01, .48], WHT, D2), BO(.025, .03, .02, [.075, .01, .48], WHT, D2),
+    ...FACE(.465, .17, .18, .92, [255, 75, 75], true),
+    BO(.13, .024, .02, [-.18, .31, .465], DK, D2), BO(.13, .024, .02, [.18, .31, .465], DK, D2),
     // Сочленённые руки (наплечники + предплечья + кулаки) и ноги (бёдра + сапоги)
     BV(.16, .12, .16, .04, [-.61, .21, 0], [95, 105, 122], AG('armL')),
     BV(.16, .12, .16, .04, [.61, .21, 0], [95, 105, 122], AG('armR')),
@@ -1583,12 +1577,12 @@
     hammer: { name: 'Молот',     icon: '🔨', dmg: 60, range: 2.8, arc: PI * 2,    cd: 1.1,  kind: 'melee' },
     spear:  { name: 'Копьё',     icon: '🔱', dmg: 32, range: 4.2, arc: PI * 0.25, cd: 0.5,  kind: 'melee' },
     pick:   { name: 'Кирка',     icon: '⛏️', dmg: 24, range: 2.1, arc: PI * 0.6,  cd: 0.3,  kind: 'melee' },
-    gun:    { name: 'Пистолет',  icon: '🔫', dmg: 25, range: 12, cd: 0.32, kind: 'proj', speed: 28, ammo: 12 },
-    bow:    { name: 'Лук',       icon: '🏹', dmg: 45, range: 16, cd: 0.8,  kind: 'proj', speed: 22, ammo: 10 },
-    boom:   { name: 'Бумеранг',  icon: '🪃', dmg: 30, range: 9,  cd: 0.7,  kind: 'proj', speed: 16, back: true },
-    staff:  { name: 'Посох',     icon: '🪄', dmg: 22, range: 11, cd: 0.5,  kind: 'proj', speed: 13, ammo: 15, homing: true },
-    dyn:    { name: 'Динамит',   icon: '🧨', dmg: 70, range: 8,  cd: 1.0,  kind: 'proj', speed: 11, ammo: 5, aoe: 3 },
-    disc:   { name: 'Диск',      icon: '🥏', dmg: 28, range: 14, cd: 0.45, kind: 'proj', speed: 20, ammo: 10, pierce: true }
+    gun:    { name: 'Пистолет',  icon: '🔫', dmg: 25, range: 11,   cd: 0.32, kind: 'proj', speed: 28, ammo: 12 },
+    bow:    { name: 'Лук',       icon: '🏹', dmg: 45, range: 13.5, cd: 0.8,  kind: 'proj', speed: 22, ammo: 10 },
+    boom:   { name: 'Бумеранг',  icon: '🪃', dmg: 30, range: 8.5,  cd: 0.7,  kind: 'proj', speed: 16, back: true },
+    staff:  { name: 'Посох',     icon: '🪄', dmg: 22, range: 10.5, cd: 0.5,  kind: 'proj', speed: 13, ammo: 15, homing: true },
+    dyn:    { name: 'Динамит',   icon: '🧨', dmg: 70, range: 8,    cd: 1.0,  kind: 'proj', speed: 11, ammo: 5, aoe: 3 },
+    disc:   { name: 'Диск',      icon: '🥏', dmg: 28, range: 12,   cd: 0.45, kind: 'proj', speed: 20, ammo: 10, pierce: true }
   };
   const WKEYS = Object.keys(WEAPONS);
   const FIST = { name: 'Кулаки', icon: '👊', dmg: 8, range: 1.5, arc: PI * 0.5, cd: 0.35, kind: 'melee' };
@@ -2446,7 +2440,7 @@
         eb.push({
           x: pkt.x, z: pkt.z, dx: pkt.dx, dz: pkt.dz,
           sp: pkt.sp || 20, dmg: darkMode ? 1 : Math.min(25, Math.round((pkt.dmg || 15) * 0.6)),
-          life: 2.2, fromRemote: true
+          dist: 0, range: 14, life: 2.2, fromRemote: true
         });
         sfx.shot();
       }
@@ -3230,7 +3224,7 @@
     const sSin = hasAnim ? Math.sin(aPh) : 0;
     const cbp = bPitch ? Math.cos(bPitch) : 1, sbp = bPitch ? Math.sin(bPitch) : 0;
     const cbr = bRoll ? Math.cos(bRoll) : 1, sbr = bRoll ? Math.sin(bRoll) : 0;
-    const skipFarDecals = depth > 14;
+    const skipFarDecals = depth > 24;
 
     faceScratch.length = 0;
     let fCount = 0;
@@ -3366,7 +3360,7 @@
         fo.g = q.g;
         fo.dc = q.dc || 0;
         fo.depth = fDepth;
-        fo.sortDepth = fDepth - fo.dc * 0.045;
+        fo.sortDepth = fDepth - fo.dc * 0.28;
         faceScratch[fCount++] = fo;
       }
     }
@@ -3451,20 +3445,26 @@
     if (!hitsSolid(e.x, nz, r)) e.z = nz;
   }
 
-  const BOT_MELEE_POOL = ['bat', 'knife', 'axe', 'sword', 'spear', 'pick'];
-  const BOT_RANGED_POOL = ['gun', 'bow', 'staff', 'disc', 'dyn'];
+  const BOT_MELEE_POOL = ['bat', 'knife', 'axe', 'sword', 'spear', 'pick', 'hammer'];
+  const BOT_RANGED_POOL = ['gun', 'bow', 'staff', 'disc'];
   const BOT_WEAPON_POOL = [...BOT_MELEE_POOL, ...BOT_RANGED_POOL];
-  function makeBot(x, z, royal = false, temp = false, team = 1) {
-    // Боты всегда появляются БЕЗ оружия — они сами ломают ящики и подбирают оружие на арене
+  function makeBot(x, z, royal = false, temp = false, team = 1, skinId = null) {
+    const sk = skinId ? skinById(skinId) : SKINS[(Math.random() * SKINS.length) | 0];
+    const baseHp = Math.round((sk.hp || 100) * (royal ? 1.15 : 1.0));
     return {
       x, z, hx: x, hz: z,
       vx: 0, vz: 0,
       team,
-      hp: royal ? 120 : 100, max: royal ? 120 : 100,
+      skinId: sk.id,
+      hp: baseHp, max: baseHp,
       flash: 0, dead: false, respawn: 0, temp,
       heading: Math.random() * TAU,
       atkCd: 1.5 + Math.random() * 1.1, wind: 0,
       weapon: null, ammo: 0,
+      spCd: 2.8 + Math.random() * 4.2,
+      shieldT: 0,
+      dashT: 0, dashDir: [0, 1], dashHit: [],
+      sinceHit: 0,
       dodgeCd: 0, dodgeT: 0, dodgeDir: 1,
       flank: (Math.random() - 0.5) * 1.6,
       strafeDir: Math.random() < 0.5 ? 1 : -1,
@@ -3508,6 +3508,7 @@
 
   // ================= УМНЫЙ ИИ БОТОВ (подключается из /bot-ai.js + резервный встроенный режим) =================
   function smartBotAI(b, dt, target, dx, dz, d, los, aiActiveRadius, wObj, isRanged, tVx, tVz) {
+    const bSk = skinById(b.skinId);
     if (window.ArenaBotAI && typeof window.ArenaBotAI.evaluate === 'function') {
       return window.ArenaBotAI.evaluate({
         bot: b,
@@ -3521,6 +3522,7 @@
         los,
         wObj,
         isRanged,
+        reachMult: bSk.reach || 1,
         diffId: save.botDiff || 'medium',
         bots,
         gridW,
@@ -3826,13 +3828,21 @@
       const wantCount = activeGameMode === 'teams' ? 11 : (save.botCount || 8);
       const minP = darkMode ? 8.5 : 7.0;
       const freeAll = collectFreeSpawnCells(minP);
+      // Раздаём ботам разных игровых бойцов из SKINS без повторов подряд
+      const skinBag = SKINS.map(s => s.id);
+      for (let si = skinBag.length - 1; si > 0; si--) {
+        const sj = Math.floor(rng() * (si + 1));
+        const tmp = skinBag[si]; skinBag[si] = skinBag[sj]; skinBag[sj] = tmp;
+      }
+      let skinCursor = 0;
+      const nextBotSkin = () => skinBag[(skinCursor++) % skinBag.length];
 
       if (activeGameMode === 'teams') {
         // Командный режим 4×3: Игрок + 2 союзника (Команда 0 Синие) vs 3 команды по 3 бота
         const nearAllies = collectFreeSpawnCells(2.2, 6.5);
         const allySpots = pickSpreadSpots(nearAllies.length >= 2 ? nearAllies : collectFreeSpawnCells(1.8, 11.0), 2, [spawn], 2.2);
         for (let k = 0; k < allySpots.length; k++) {
-          bots.push(makeBot(allySpots[k][0], allySpots[k][1], !!curMap.royal, false, 0));
+          bots.push(makeBot(allySpots[k][0], allySpots[k][1], !!curMap.royal, false, 0, nextBotSkin()));
         }
 
         // 3 вражеские команды по 3 бойца в разных секторах карты
@@ -3857,11 +3867,11 @@
           const extras = pickSpreadSpots(squadPool.length >= 2 ? squadPool : ranked, 2, usedPts, 2.0);
           for (let m = 0; m < extras.length; m++) { teamMembers.push(extras[m]); usedPts.push(extras[m]); }
           for (let m = 0; m < teamMembers.length; m++) {
-            bots.push(makeBot(teamMembers[m][0], teamMembers[m][1], !!curMap.royal, false, teamId));
+            bots.push(makeBot(teamMembers[m][0], teamMembers[m][1], !!curMap.royal, false, teamId, nextBotSkin()));
           }
         }
       } else {
-        // Свободный бой (каждый сам + давление на игрока) или Один против всех (все боты в 1 вражеском созе)
+        // Свободный бой (каждый сам + давление на игрока) или Один против всех (все боты в 1 вражеском союзе)
         const validD = rawBotSpots.filter(pt => !hitsSolid(pt[0], pt[1], 0.65) && Math.hypot(pt[0] - spawn[0], pt[1] - spawn[1]) >= 5.5);
         const chosen = [];
         if (validD.length >= wantCount) {
@@ -3875,7 +3885,24 @@
         }
         for (let k = 0; k < chosen.length; k++) {
           const teamId = activeGameMode === 'onevsall' ? 1 : (k + 1);
-          bots.push(makeBot(chosen[k][0], chosen[k][1], !!curMap.royal, false, teamId));
+          bots.push(makeBot(chosen[k][0], chosen[k][1], !!curMap.royal, false, teamId, nextBotSkin()));
+        }
+      }
+
+      // Лишь немногие боты (макс 1-2 на всю карту) появляются с дальнобойным оружием; остальные — рукопашные и добывают только ближнее оружие
+      if (!darkMode && bots.length > 0) {
+        const enemyCandidates = bots.filter(b => b.team !== 0);
+        const rangedCap = enemyCandidates.length >= 8 ? 2 : (enemyCandidates.length >= 3 ? 1 : 0);
+        const pickedIndices = new Set();
+        for (let rc = 0; rc < rangedCap; rc++) {
+          const idx = Math.floor(((rc + 0.5) / rangedCap) * enemyCandidates.length);
+          const rb = enemyCandidates[idx];
+          if (rb && !pickedIndices.has(idx)) {
+            pickedIndices.add(idx);
+            const rw = BOT_RANGED_POOL[Math.floor(rng() * BOT_RANGED_POOL.length)];
+            rb.weapon = rw;
+            rb.ammo = (WEAPONS[rw].ammo || 10) * 2;
+          }
         }
       }
 
@@ -4192,6 +4219,15 @@
     if (!b || b.dead) return;
     if (isFromPlayer && b.team === 0) return;
     if (!isFromPlayer && attackerBot && attackerBot !== b && attackerBot.team !== undefined && b.team === attackerBot.team && !(attackerBot.hyp > 0)) return;
+    if (!b.boss && b.shieldT > 0) {
+      if (isFromPlayer || Math.hypot(b.x - player.x, b.z - player.z) < 16) {
+        addText(b.x, 2.2, b.z, 'БЛОК', '#7bdff2');
+        sfx.block();
+      }
+      return;
+    }
+    const bSk = b.boss ? null : skinById(b.skinId);
+    if (bSk && bSk.armor && !darkMode) dmg *= bSk.armor;
     let isCrit = false;
     if (isFromPlayer) {
       dmg *= dmgMul();
@@ -4207,15 +4243,20 @@
       if (attackerBot && !attackerBot.boss) {
         const bvbMult = activeGameMode === 'teams' ? 0.42 : BOT_VS_BOT_DMG_MULT;
         dmg *= bvbMult;
+        const aSk = skinById(attackerBot.skinId);
+        if (aSk.crit && Math.random() < aSk.crit) { dmg *= 1.85; isCrit = true; }
+        if (aSk.vamp && !darkMode) attackerBot.hp = Math.min(attackerBot.max, attackerBot.hp + dmg * aSk.vamp);
       }
+      const aKnock = (attackerBot && !attackerBot.boss) ? (skinById(attackerBot.skinId).knock || 1) : 1;
       b.lastAttacker = attackerBot || player;
       b.alertT = Math.max(b.alertT || 0, 7.0);
       if (attackerBot) { b.lastPx = attackerBot.x; b.lastPz = attackerBot.z; }
-      if (!b.boss) moveEnt(b, kx * 0.35, kz * 0.35, 0.55);
+      if (!b.boss) moveEnt(b, kx * 0.35 * aKnock, kz * 0.35 * aKnock, 0.55);
       const nearP = Math.hypot(b.x - player.x, b.z - player.z) < 16;
-      if (nearP) sfx.hit(false, false);
+      if (nearP) sfx.hit(false, isCrit);
     }
     dmg = Math.max(1, Math.round(dmg));
+    b.sinceHit = 0;
     b.hp -= dmg; b.flash = 0.14;
     const showTxt = isFromPlayer || Math.hypot(b.x - player.x, b.z - player.z) < 14;
     if (showTxt) {
@@ -4223,7 +4264,7 @@
       addSparks(b.x, 0.7, b.z, isCrit ? '#ffbe4d' : '#ffffff', isCrit ? 8 : 4, isCrit ? 5.5 : 3.8);
     }
     if (b.hp <= 0) {
-      b.dead = true; b.respawn = 9999; b.wind = 0;
+      b.dead = true; b.respawn = 9999; b.wind = 0; b.dashT = 0;
       if (b.weapon && Math.random() < 0.75) {
         pickups.push({ type: b.weapon, x: b.x, z: b.z, perm: false, taken: false, respawn: 0 });
       }
@@ -4232,7 +4273,8 @@
         killStreak = streakT > 0 ? killStreak + 1 : 1;
         streakT = 2.6;
         if (killStreak >= 2) showStreakBanner(killStreak);
-        addCoins(5, b.x, b.z);
+        const baseKillCoins = (bSk && bSk.coinm > 1) ? Math.round(5 * bSk.coinm) : 5;
+        addCoins(baseKillCoins, b.x, b.z);
       } else if (Math.hypot(b.x - player.x, b.z - player.z) < 20) {
         sfx.kill();
       }
@@ -4266,7 +4308,7 @@
     if (r < 0.72) return 'magnet';
     if (r < 0.77) return 'gem';
     const un = WKEYS.filter(k => !slots.includes(k));
-    return un.length ? un[(Math.random() * un.length) | 0] : BOT_WEAPON_POOL[(Math.random() * BOT_WEAPON_POOL.length) | 0];
+    return un.length ? un[(Math.random() * un.length) | 0] : WKEYS[(Math.random() * WKEYS.length) | 0];
   }
   function breakChest(c) {
     const ci = chests.indexOf(c);
@@ -4285,8 +4327,8 @@
       let px = c.x + Math.cos(a) * 1.25, pz = c.z + Math.sin(a) * 1.25;
       if (wallPoint(px, pz)) { px = c.x; pz = c.z; }
       let itemType;
-      if (k === 0 && !darkMode && (unarmedBots > 0 || Math.random() < 0.8)) {
-        itemType = BOT_WEAPON_POOL[(Math.random() * BOT_WEAPON_POOL.length) | 0];
+      if (k === 0 && !darkMode && (unarmedBots > 0 || Math.random() < 0.75)) {
+        itemType = BOT_MELEE_POOL[(Math.random() * BOT_MELEE_POOL.length) | 0];
       } else {
         itemType = rollLoot();
       }
@@ -4325,15 +4367,26 @@
     }
     return best;
   }
-  function explode(x, z, r, dmg) {
-    pushFx({ x, z, h: 0, range: r, arc: TAU, t: 0, dur: 0.34, color: '255,155,55' });
+  function explodeTeam(x, z, r, dmg, team = 0, owner = null) {
+    const isPlayerOwn = team === 0 && !owner;
+    pushFx({ x, z, h: 0, range: r, arc: TAU, t: 0, dur: 0.34, color: isPlayerOwn ? '255,155,55' : '255,95,70' });
     addRing(x, z, r * 1.25, '255,190,80', 0.42);
     addSparks(x, 0.6, z, '#ffb04a', 18, 7.5);
-    addShake(0.9);
-    sfx.explode();
-    for (const b of bots) if (!b.dead && b.team !== 0 && Math.hypot(b.x - x, b.z - z) < r + 0.5) damageBot(b, dmg, (b.x - x) * 0.3, (b.z - z) * 0.3);
-    for (const c of chests.slice()) if (Math.hypot(c.x - x, c.z - z) < r + 0.7) damageChest(c, dmg);
+    if (Math.hypot(x - player.x, z - player.z) < 22) {
+      addShake(isPlayerOwn ? 0.9 : 0.45);
+      sfx.explode();
+    }
+    if (!isPlayerOwn && team !== 0 && Math.hypot(player.x - x, player.z - z) < r + 0.45) {
+      hurtPlayer(Math.max(4, Math.round(dmg)));
+    }
+    for (const b of bots) {
+      if (!b.dead && b !== owner && b.team !== team && Math.hypot(b.x - x, b.z - z) < r + (b.boss ? 0.9 : 0.5)) {
+        damageBot(b, dmg, (b.x - x) * 0.3, (b.z - z) * 0.3, isPlayerOwn, owner);
+      }
+    }
+    for (const c of chests.slice()) if (Math.hypot(c.x - x, c.z - z) < r + 0.7) damageChest(c, dmg, isPlayerOwn);
   }
+  function explode(x, z, r, dmg) { explodeTeam(x, z, r, dmg, 0, null); }
 
   const later = (t, fn) => laterQ.push({ t, fn });
   const ring = (x, z, r, col) => { pushFx({ x, z, h: 0, range: r, arc: TAU, t: 0, dur: 0.4, color: col }); addRing(x, z, r, col, 0.45); };
@@ -4346,10 +4399,10 @@
     const hx = Math.sin(player.heading), hz = Math.cos(player.heading), px = player.x, pz = player.z, id = save.skin;
     const push = (b, k) => { const d = Math.hypot(b.x - px, b.z - pz) || 1; return [(b.x - px) / d * k, (b.z - pz) / d * k]; };
     if (id === 'cube') { dashT = 0.25; dashDir = [hx, hz]; dashHit = []; }
-    else if (id === 'pyramid') { for (let i = 0; i < 5; i++) later(i * 0.09, () => { bullets.push({ x: player.x + hx * 0.8, z: player.z + hz * 0.8, dir: [hx, hz], speed: 32, dist: 0, range: 13, dmg: 16 * (CHR().rdmg || 1), key: 'gun', pierce: false, hit: [], back: false, homing: false, aoe: 0, trail: [[player.x + hx * 0.8, player.z + hz * 0.8]] }); addMuzzle(player.x + hx * 1.0, 0.78, player.z + hz * 1.0, '#fff29e'); sfx.shot('gun'); }); }
+    else if (id === 'pyramid') { for (let i = 0; i < 5; i++) later(i * 0.09, () => { bullets.push({ x: player.x + hx * 0.8, z: player.z + hz * 0.8, dir: [hx, hz], speed: 32, dist: 0, range: 11.5, dmg: 16 * (CHR().rdmg || 1), key: 'gun', pierce: false, hit: [], back: false, homing: false, aoe: 0, trail: [[player.x + hx * 0.8, player.z + hz * 0.8]] }); addMuzzle(player.x + hx * 1.0, 0.78, player.z + hz * 1.0, '#fff29e'); sfx.shot('gun'); }); }
     else if (id === 'prism') {
-      const t = findTarget(13), tx = t ? t.x : px + hx * 9, tz = t ? t.z : pz + hz * 9;
-      zones.push({ x: tx, z: tz, r: 3.4, t: 0.9, max: 0.9 }); later(0.9, () => explode(tx, tz, 3.4, 90));
+      const t = findTarget(11.5), tx = t ? t.x : px + hx * 8, tz = t ? t.z : pz + hz * 8;
+      zones.push({ x: tx, z: tz, r: 3.4, t: 0.9, max: 0.9, team: 0 }); later(0.9, () => explode(tx, tz, 3.4, 90));
     }
     else if (id === 'diamond') { ring(px, pz, 7, '200,120,255'); near(7).forEach(b => { if (!b.boss) b.hyp = 4; }); }
     else if (id === 'hex') { ring(px, pz, 2.5, '110,240,150'); player.hp = Math.min(MAXHP, player.hp + (darkMode ? 1 : MAXHP * 0.35)); shieldT = 3; addText(px, 2.3, pz, 'ЛЕЧЕНИЕ', '#8bf5a8'); }
@@ -4362,19 +4415,171 @@
       chests.slice().forEach(c => { if (inArc(c.x, c.z, w)) damageChest(c, 50); });
     }
     else if (id === 'crystal') {
-      let L = 0; while (L < 15 && !wallPoint(px + hx * (L + 0.5), pz + hz * (L + 0.5))) L += 0.5;
+      let L = 0; while (L < 13 && !wallPoint(px + hx * (L + 0.5), pz + hz * (L + 0.5))) L += 0.5;
       const x1 = px + hx * L, z1 = pz + hz * L; beams.push({ x0: px, z0: pz, x1, z1, t: 0.3 });
       const seg = (qx, qz) => { const t = Math.max(0, Math.min(1, ((qx - px) * hx + (qz - pz) * hz) / Math.max(0.01, L))); return Math.hypot(qx - (px + hx * t * L), qz - (pz + hz * t * L)); };
       bots.forEach(b => { if (!b.dead && b.team !== 0 && seg(b.x, b.z) < 0.9 + (b.boss ? 0.8 : 0)) damageBot(b, 70, hx, hz); });
       chests.slice().forEach(c => { if (seg(c.x, c.z) < 1.0) damageChest(c, 60); });
     }
     else if (id === 'disc') { speedT = 3; shieldT = 2; ring(px, pz, 2, '255,230,90'); }
-    else if (id === 'penta') { turrets.length = 0; turrets.push({ x: px + hx * 1.6, z: pz + hz * 1.6, t: 8, cd: 0, h: player.heading }); }
+    else if (id === 'penta') { turrets = turrets.filter(t => t.team !== 0); turrets.push({ x: px + hx * 1.6, z: pz + hz * 1.6, t: 8, cd: 0, h: player.heading, team: 0, owner: null }); }
     else if (id === 'shadow') {
       for (let d = 7; d >= 1; d -= 1) { const nx = px + hx * d, nz = pz + hz * d; if (!hitsSolid(nx, nz, 0.55) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) { addSparks(px, 0.6, pz, '#8a6cff', 10, 5); player.x = nx; player.z = nz; explode(nx, nz, 2.5, 30); break; } }
     }
     else if (id === 'king') { ring(px, pz, 9, '255,210,80'); near(9).forEach(b => { damageBot(b, 30, 0, 0); if (!b.boss) b.hyp = 3; }); addCoins(20, px, pz); }
     spT = S.cd; sfx.special(); addShake(0.32); fovKick = Math.max(fovKick, 0.25); player.swing = { t: 0, dur: 0.22, key: sel || 'fist', dir: 1 };
+  }
+
+  function triggerBotSpecial(b, tgt, dx, dz, d, los, diffCfg) {
+    const id = b.skinId || 'cube';
+    const S = SPEC[id];
+    if (!S || b.dead || b.boss) return false;
+    const dmgScale = (diffCfg.dmgMult || 0.7) * (skinById(id).all || 1);
+    const cdScale = Math.max(1.0, (diffCfg.cdMult || 1.2) * 1.25);
+    const nearP = Math.hypot(b.x - player.x, b.z - player.z) < 24;
+    const bx = b.x, bz = b.z;
+    const hx = d > 0.05 ? dx / d : Math.sin(b.heading);
+    const hz = d > 0.05 ? dz / d : Math.cos(b.heading);
+
+    // Проверка дистанции и условий применения способности
+    if (id === 'hex') {
+      if (b.hp >= b.max * 0.72) return false;
+    } else if (id === 'disc') {
+      if (d > 11 || d < 2.5) return false;
+    } else if (id === 'tower' || id === 'cylinder' || id === 'diamond' || id === 'cone') {
+      if (!los || d > 5.4) return false;
+    } else if (id === 'king') {
+      if (!los || d > 7.2) return false;
+    } else if (id === 'cube' || id === 'shadow') {
+      if (!los || d < 2.2 || d > 7.5) return false;
+    } else if (id === 'pyramid' || id === 'crystal' || id === 'prism') {
+      if (!los || d > 10.0) return false;
+    } else if (id === 'penta') {
+      if (d > 10.5) return false;
+    }
+
+    const botHitTarget = (t, rawDmg, kx = 0, kz = 0) => {
+      const fd = darkMode ? 1 : Math.max(3, Math.round(rawDmg * dmgScale));
+      if (t === player) {
+        if (b.team !== 0 && spawnGraceT <= 0) hurtPlayer(fd);
+      } else if (t && !t.dead && t !== b && t.team !== b.team) {
+        damageBot(t, fd, kx, kz, false, b);
+      }
+    };
+    const botEnemiesIn = (rad) => {
+      const arr = [];
+      if (b.team !== 0 && Math.hypot(player.x - bx, player.z - bz) < rad + 0.45) arr.push(player);
+      for (let i = 0; i < bots.length; i++) {
+        const o = bots[i];
+        if (!o.dead && o !== b && o.team !== b.team && Math.hypot(o.x - bx, o.z - bz) < rad + (o.boss ? 1.0 : 0.45)) arr.push(o);
+      }
+      return arr;
+    };
+
+    if (id === 'cube') {
+      b.dashT = 0.24; b.dashDir = [hx, hz]; b.dashHit = [];
+    } else if (id === 'pyramid') {
+      for (let i = 0; i < 4; i++) {
+        later(i * 0.1, () => {
+          if (b.dead) return;
+          const sx = b.x + Math.sin(b.heading) * 0.8, sz = b.z + Math.cos(b.heading) * 0.8;
+          const fx_ = Math.sin(b.heading), fz_ = Math.cos(b.heading);
+          eb.push({
+            x: sx, z: sz, dx: fx_, dz: fz_,
+            sp: 22, dist: 0, range: 10.2,
+            dmg: darkMode ? 1 : Math.max(4, Math.round(12 * dmgScale)),
+            life: 0.6, team: b.team, owner: b,
+            col: (activeGameMode === 'teams' && TEAMS[b.team % 4]) ? TEAMS[b.team % 4].hex : '#ffd166'
+          });
+          addMuzzle(sx, 0.78, sz, '#fff29e');
+          if (Math.hypot(b.x - player.x, b.z - player.z) < 20) sfx.shot('gun');
+        });
+      }
+    } else if (id === 'prism') {
+      const tx = tgt.x, tz = tgt.z;
+      zones.push({ x: tx, z: tz, r: 3.0, t: 1.0, max: 1.0, team: b.team });
+      later(1.0, () => {
+        if (!b.dead) explodeTeam(tx, tz, 3.0, Math.round(42 * dmgScale), b.team, b);
+      });
+    } else if (id === 'diamond') {
+      ring(bx, bz, 5.8, '200,120,255');
+      botEnemiesIn(5.8).forEach(t => {
+        if (t !== player && !t.boss) t.hyp = 3.2;
+        else if (t === player) botHitTarget(player, 10);
+      });
+    } else if (id === 'hex') {
+      ring(bx, bz, 2.4, '110,240,150');
+      b.hp = Math.min(b.max, b.hp + (darkMode ? 1 : Math.round(b.max * 0.30)));
+      b.shieldT = 2.2;
+      if (nearP) addText(bx, 2.2, bz, 'ЛЕЧЕНИЕ', '#8bf5a8');
+    } else if (id === 'cylinder') {
+      ring(bx, bz, 4.4, '255,160,60');
+      botEnemiesIn(4.4).forEach(t => {
+        const kd = Math.hypot(t.x - bx, t.z - bz) || 1;
+        botHitTarget(t, 18, (t.x - bx) / kd * 4.5, (t.z - bz) / kd * 4.5);
+        if (t !== player && !t.boss) t.stun = 1.2;
+      });
+    } else if (id === 'tower') {
+      ring(bx, bz, 4.2, '255,100,60');
+      botEnemiesIn(4.2).forEach(t => botHitTarget(t, 36));
+      addSparks(bx, 0.3, bz, '#c9a36a', 12, 5.5);
+    } else if (id === 'cone') {
+      const arc = PI * 0.42;
+      pushFx({ x: bx, z: bz, h: b.heading, range: 5.8, arc, t: 0, dur: 0.45, color: '255,140,40' });
+      botEnemiesIn(5.8).forEach(t => {
+        let df = Math.atan2(t.x - bx, t.z - bz) - b.heading;
+        while (df > PI) df -= TAU; while (df < -PI) df += TAU;
+        if (Math.abs(df) <= arc * 0.5 || Math.hypot(t.x - bx, t.z - bz) < 1.1) botHitTarget(t, 28, hx, hz);
+      });
+    } else if (id === 'crystal') {
+      let L = 0;
+      while (L < 11.0 && !wallPoint(bx + hx * (L + 0.5), bz + hz * (L + 0.5))) L += 0.5;
+      const x1 = bx + hx * L, z1 = bz + hz * L;
+      beams.push({ x0: bx, z0: bz, x1, z1, t: 0.3, col: b.team === 0 ? null : '255,130,190' });
+      const seg = (qx, qz) => {
+        const t = Math.max(0, Math.min(1, ((qx - bx) * hx + (qz - bz) * hz) / Math.max(0.01, L)));
+        return Math.hypot(qx - (bx + hx * t * L), qz - (bz + hz * t * L));
+      };
+      botEnemiesIn(L + 0.8).forEach(t => {
+        if (seg(t.x, t.z) < 0.9 + (t.boss ? 0.7 : 0)) botHitTarget(t, 34, hx, hz);
+      });
+    } else if (id === 'disc') {
+      b.fastBot = Math.max(b.fastBot || 0, 3.0);
+      b.shieldT = 1.8;
+      ring(bx, bz, 2.0, '255,230,90');
+    } else if (id === 'penta') {
+      turrets = turrets.filter(t => t.owner !== b);
+      if (turrets.length < 6) {
+        const tx = bx + hx * 1.4, tz = bz + hz * 1.4;
+        if (!hitsSolid(tx, tz, 0.45)) {
+          turrets.push({ x: tx, z: tz, t: 7.0, cd: 0.25, h: b.heading, team: b.team, owner: b });
+        }
+      }
+    } else if (id === 'shadow') {
+      for (let distTry = 5.5; distTry >= 1.5; distTry -= 1) {
+        const nx = bx + hx * distTry, nz = bz + hz * distTry;
+        if (!hitsSolid(nx, nz, 0.55) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) {
+          addSparks(bx, 0.6, bz, '#8a6cff', 10, 5);
+          b.x = nx; b.z = nz;
+          explodeTeam(nx, nz, 2.3, Math.round(22 * dmgScale), b.team, b);
+          break;
+        }
+      }
+    } else if (id === 'king') {
+      ring(bx, bz, 7.2, '255,210,80');
+      botEnemiesIn(7.2).forEach(t => {
+        botHitTarget(t, 20);
+        if (t !== player && !t.boss) t.hyp = 2.6;
+      });
+    }
+
+    b.spCd = S.cd * cdScale;
+    b.strikeT = 0.22; b.strikeDur = 0.22;
+    if (nearP) {
+      sfx.special();
+      addText(bx, 2.15, bz, S.i + ' ' + S.n, '#ffd166');
+    }
+    return true;
   }
 
   function updateSpecials(dt) {
@@ -4388,8 +4593,30 @@
     }
     for (let i = turrets.length - 1; i >= 0; i--) {
       const t = turrets[i]; t.t -= dt; t.cd -= dt;
-      let tg = null, bd = 11; for (const b of bots) { if (b.dead || b.team === 0) continue; const d = Math.hypot(b.x - t.x, b.z - t.z); if (d < bd) { bd = d; tg = b; } }
-      if (tg) { t.h = Math.atan2(tg.x - t.x, tg.z - t.z); if (t.cd <= 0) { t.cd = 0.6; const dx = Math.sin(t.h), dz = Math.cos(t.h); bullets.push({ x: t.x + dx, z: t.z + dz, dir: [dx, dz], speed: 28, dist: 0, range: 12, dmg: 15, key: 'gun', pierce: false, hit: [], back: false, homing: false, aoe: 0 }); sfx.shot(); } }
+      if (t.owner && t.owner.dead) { turrets.splice(i, 1); continue; }
+      let tg = null, bd = 10.5;
+      if (t.team !== 0) {
+        const dp = Math.hypot(player.x - t.x, player.z - t.z);
+        if (dp < bd && hasLosBetween(t.x, t.z, player.x, player.z)) { bd = dp; tg = player; }
+      }
+      for (const b of bots) {
+        if (b.dead || b === t.owner || b.team === t.team) continue;
+        const d = Math.hypot(b.x - t.x, b.z - t.z);
+        if (d < bd && hasLosBetween(t.x, t.z, b.x, b.z)) { bd = d; tg = b; }
+      }
+      if (tg) {
+        t.h = Math.atan2(tg.x - t.x, tg.z - t.z);
+        if (t.cd <= 0) {
+          t.cd = t.team === 0 ? 0.6 : 0.8;
+          const dx = Math.sin(t.h), dz = Math.cos(t.h);
+          if (t.team === 0 && !t.owner) {
+            bullets.push({ x: t.x + dx, z: t.z + dz, dir: [dx, dz], speed: 28, dist: 0, range: 11, dmg: 15, key: 'gun', pierce: false, hit: [], back: false, homing: false, aoe: 0 });
+          } else {
+            eb.push({ x: t.x + dx, z: t.z + dz, dx, dz, sp: 22, dist: 0, range: 10.2, dmg: darkMode ? 1 : 9, life: 0.6, team: t.team, owner: t.owner, col: t.team === 0 ? '#4ea6ff' : '#ffd166' });
+          }
+          if (Math.hypot(t.x - player.x, t.z - player.z) < 20) sfx.shot();
+        }
+      }
       if (t.t <= 0) turrets.splice(i, 1);
     }
   }
@@ -4419,7 +4646,7 @@
       b.act = ''; b.cdA = B.cd; b.wind = 0; b.strikeT = 0.28; b.strikeDur = 0.28;
     } else if (b.act === 'volley' && b.t <= 0) {
       const off = Math.random() * TAU;
-      for (let i = 0; i < B.n; i++) { const a = off + i / B.n * TAU; eb.push({ x: b.x, z: b.z, dx: Math.sin(a), dz: Math.cos(a), sp: 8, dmg: B.shot, life: 3, team: 1, owner: b, col: '#ff6b8b' }); }
+      for (let i = 0; i < B.n; i++) { const a = off + i / B.n * TAU; eb.push({ x: b.x, z: b.z, dx: Math.sin(a), dz: Math.cos(a), sp: 8, dist: 0, range: 20, dmg: B.shot, life: 3, team: 1, owner: b, col: '#ff6b8b' }); }
       sfx.shot(); b.act = ''; b.cdA = B.cd; b.wind = 0; b.strikeT = 0.22; b.strikeDur = 0.22;
     } else if (b.act === 'dash') {
       if (b.stage === 0) { if (b.t <= 0) { b.stage = 1; b.t = 0.5; b.hitD = false; } }
@@ -4813,14 +5040,53 @@
       b._px = b.x; b._pz = b.z;
       if (b.flash > 0) b.flash -= dt;
       if (b.atkCd > 0) b.atkCd -= dt;
+      if (b.spCd > 0) b.spCd -= dt;
+      if (b.shieldT > 0) b.shieldT = Math.max(0, b.shieldT - dt);
       if (b.strikeT > 0) b.strikeT = Math.max(0, b.strikeT - dt);
       if (b.boss) { updateBoss(b, dt); continue; }
-      if (b.stun > 0) { b.stun -= dt; continue; }
+      const bSk = skinById(b.skinId);
+      b.sinceHit = (b.sinceHit || 0) + dt;
+      if (bSk.regen && !darkMode && b.sinceHit > 4 && b.hp < b.max) {
+        b.hp = Math.min(b.max, b.hp + bSk.regen * dt);
+      }
+      if (b.stun > 0) { b.stun -= dt; b.dashT = 0; continue; }
       if (b.hyp > 0) {
-        b.hyp -= dt; let t = null, bd = 14;
+        b.hyp -= dt; b.dashT = 0; let t = null, bd = 14;
         for (const o of bots) { if (o === b || o.dead) continue; const dd = Math.hypot(o.x - b.x, o.z - b.z); if (dd < bd) { bd = dd; t = o; } }
         if (t) { b.heading = Math.atan2(t.x - b.x, t.z - b.z); if (bd > 1.3) moveEnt(b, (t.x - b.x) / bd * 2.8 * dt, (t.z - b.z) / bd * 2.8 * dt, 0.55); else if (b.atkCd <= 0) { b.atkCd = 0.8; damageBot(t, 18, 0, 0, false, b); } }
         continue;
+      }
+
+      if (b.dashT > 0) {
+        b.dashT -= dt;
+        moveEnt(b, b.dashDir[0] * 22 * dt, b.dashDir[1] * 22 * dt, 0.55);
+        b.heading = Math.atan2(b.dashDir[0], b.dashDir[1]);
+        if (b.team !== 0 && spawnGraceT <= 0 && !b.dashHit.includes(player) && Math.hypot(player.x - b.x, player.z - b.z) < 1.65) {
+          b.dashHit.push(player);
+          hurtPlayer(Math.max(4, Math.round(24 * (botDiffCfg.dmgMult || 0.7))));
+        }
+        for (let oi = 0; oi < bots.length; oi++) {
+          const o = bots[oi];
+          if (o.dead || o === b || o.team === b.team || b.dashHit.includes(o) || Math.hypot(o.x - b.x, o.z - b.z) > 1.75 + (o.boss ? 0.9 : 0)) continue;
+          b.dashHit.push(o);
+          damageBot(o, Math.round(28 * (botDiffCfg.dmgMult || 0.7)), b.dashDir[0], b.dashDir[1], false, b);
+          if (!o.boss) o.stun = 0.9;
+        }
+        continue;
+      }
+
+      // Пассивный магнит персонажа Кристалл для ближайших бафов и оружия ближнего боя
+      if (bSk.mag) {
+        const bMagR = 4.2;
+        for (let pi = 0; pi < pickups.length; pi++) {
+          const pk = pickups[pi];
+          if (pk.taken) continue;
+          const isAllowed = (WEAPONS[pk.type] && WEAPONS[pk.type].kind === 'melee' && !b.weapon) || pk.type === 'heal' || pk.type === 'rage' || pk.type === 'energy';
+          if (!isAllowed) continue;
+          if (pk.type === 'heal' && b.hp >= b.max * 0.8) continue;
+          const pdx = b.x - pk.x, pdz = b.z - pk.z, pd = Math.hypot(pdx, pdz);
+          if (pd < bMagR && pd > 0.25) { pk.x += pdx / pd * 5.5 * dt; pk.z += pdz / pd * 5.5 * dt; }
+        }
       }
 
       const tgtInfo = pickBotTarget(b);
@@ -4833,16 +5099,18 @@
       if (b.rageBot > 0) b.rageBot -= dt;
       if (b.fastBot > 0) b.fastBot -= dt;
 
-      const maxAllowedSpd = b.fastBot > 0
+      const skSpdMul = bSk.spd || 1.0;
+      const maxAllowedSpd = (b.fastBot > 0
         ? (botDiffCfg.id === 'pro' ? maxBotSpd * 1.07 : Math.min(6.92, maxBotSpd * 1.12))
-        : maxBotSpd;
+        : maxBotSpd) * clamp(skSpdMul, 0.88, 1.24);
 
       const wObj = b.weapon ? WEAPONS[b.weapon] : null;
       const isRanged = !!(wObj && wObj.kind === 'proj');
 
       b.losCd = (b.losCd || 0) - dt;
       let los = false;
-      if (d < aiActiveRadius + 4) {
+      const effActiveR = aiActiveRadius * (bSk.vis ? 1.2 : 1.0);
+      if (d < effActiveR + 4) {
         if (b.losCd > 0 && b._losTgt === tgt) { los = !!b.losCache; }
         else { b.losCd = 0.16; b._losTgt = tgt; b.losCache = los = hasLosBetween(b.x, b.z, tgt.x, tgt.z); }
       }
@@ -4966,12 +5234,13 @@
         return steerMove(wx, wz, spd);
       };
 
-      // Приоритет 1: Подбор оружия (безоружные ищут в радиусе 22м с разносом по союзникам) и полезных бафов
-      let lootTgt = null, lootBest = !b.weapon ? 22.0 : 4.8;
+      // Приоритет 1: Боты подбирают ТОЛЬКО ближнее оружие (огнестрелы из ящиков не отбирают!) и полезные бафы
+      let lootTgt = null, lootBest = !b.weapon ? 20.0 : 4.8;
       for (let i = 0; i < pickups.length; i++) {
         const p = pickups[i];
         if (p.taken) continue;
-        const isWeaponPick = !!WEAPONS[p.type];
+        const wPick = WEAPONS[p.type];
+        const isWeaponPick = !!(wPick && wPick.kind === 'melee');
         const isBuffPick = p.type === 'heal' || p.type === 'rage' || p.type === 'energy';
         if (!isWeaponPick && !isBuffPick) continue;
         if (p.type === 'heal' && b.hp >= b.max * 0.72) continue;
@@ -4990,13 +5259,13 @@
       const tgtArmed = tgt === player ? !!sel : !!tgt.weapon;
       if (lootTgt && ((!b.weapon && (WEAPONS[lootTgt.type] ? (d > 1.35 || lootBest < 4.5) : d > 2.2)) || (b.weapon && (!los || d > 7.5)))) {
         if (b.wind > 0) b.wind = 0;
-        const ang = moveToWorldPoint(lootTgt.x, lootTgt.z, Math.min(maxAllowedSpd, 4.9 * (botDiffCfg.spdMult || 1)), true);
+        const ang = moveToWorldPoint(lootTgt.x, lootTgt.z, Math.min(maxAllowedSpd, 4.9 * (botDiffCfg.spdMult || 1) * clamp(skSpdMul, 0.88, 1.24)), true);
         let diff = ang - b.heading; while (diff > PI) diff -= TAU; while (diff < -PI) diff += TAU;
         b.heading += diff * Math.min(1, 11 * dt);
         if (Math.hypot(lootTgt.x - b.x, lootTgt.z - b.z) < 1.38) {
-          if (WEAPONS[lootTgt.type]) {
+          if (WEAPONS[lootTgt.type] && WEAPONS[lootTgt.type].kind === 'melee') {
             b.weapon = lootTgt.type;
-            b.ammo = (WEAPONS[lootTgt.type].ammo || 10) * 2;
+            b.ammo = 0;
             b.chestTgt = null;
             if (Math.hypot(b.x - player.x, b.z - player.z) < 22) {
               addText(b.x, 1.9, b.z, WEAPONS[lootTgt.type].icon, '#ffd166');
@@ -5100,7 +5369,7 @@
         b.heading += hDiff * Math.min(1, (isRanged ? 13.5 : 12.0) * dt);
 
         if (!botMovedThisTick && b.wind <= 0 && b.dodgeT <= 0) {
-          const baseSpd = Math.min(maxAllowedSpd, (b.fastBot > 0 ? 5.25 : 4.75) * aiSpd);
+          const baseSpd = Math.min(maxAllowedSpd, (b.fastBot > 0 ? 5.25 : 4.75) * aiSpd * clamp(skSpdMul, 0.88, 1.24));
           if (aiMove && aiCmd.forceMove) {
             steerMove(moveTx, moveTz, baseSpd);
           } else if (!los) {
@@ -5110,8 +5379,8 @@
             steerMove(td < 2.2 ? tx : wpX, td < 2.2 ? tz : wpZ, Math.min(maxAllowedSpd, baseSpd * 1.05));
           } else if (isRanged) {
             const strafeX = -dz / d * b.strafeDir * 2.6, strafeZ = dx / d * b.strafeDir * 2.6;
-            if (d < 4.5) steerMove(b.x - dx / d * 2.0 + strafeX, b.z - dz / d * 2.0 + strafeZ, baseSpd);
-            else if (d > Math.min(11.5, wObj.range * 0.85)) steerMove(tx + strafeX * 0.5, tz + strafeZ * 0.5, baseSpd);
+            if (d < 4.2) steerMove(b.x - dx / d * 2.0 + strafeX, b.z - dz / d * 2.0 + strafeZ, baseSpd);
+            else if (d > Math.min(9.2, wObj.range * 0.76)) steerMove(tx + strafeX * 0.5, tz + strafeZ * 0.5, baseSpd);
             else steerMove(b.x + strafeX, b.z + strafeZ, Math.min(maxAllowedSpd, baseSpd * 1.02));
           } else {
             steerMove(tx, tz, Math.min(maxAllowedSpd, baseSpd * 1.08));
@@ -5119,19 +5388,27 @@
         }
 
         const graceBlocked = tgt === player && spawnGraceT > 0;
+        if (!graceBlocked && !darkMode && b.spCd <= 0 && b.wind <= 0) {
+          triggerBotSpecial(b, tgt, dx, dz, d, los, botDiffCfg);
+        }
+        const bMelReach = (wObj ? Math.max(2.35, wObj.range * 1.02) : 2.15) * (bSk.reach || 1);
+        const maxBotFireRange = isRanged ? Math.min(10.2, wObj.range * 0.84) : 0;
         if (!graceBlocked && los && !holdFire && b.atkCd <= 0 && b.wind <= 0) {
-          if (isRanged && d >= 1.5 && d <= Math.min(15.5, wObj.range)) {
+          if (isRanged && d >= 1.5 && d <= maxBotFireRange) {
             const adx = aimX - b.x, adz = aimZ - b.z, ad = Math.hypot(adx, adz) || 1;
             b.heading = Math.atan2(adx, adz);
-            const rawProjDmg = Math.min(26, wObj.dmg);
+            const rawProjDmg = Math.min(26, wObj.dmg) * (bSk.rdmg || 1) * (bSk.all || 1);
+            const projSpd = Math.min(24, wObj.speed * projMult);
             eb.push({
               x: b.x + adx / ad * 0.85,
               z: b.z + adz / ad * 0.85,
               dx: adx / ad,
               dz: adz / ad,
-              sp: Math.min(24, wObj.speed * projMult),
+              sp: projSpd,
+              dist: 0,
+              range: maxBotFireRange,
               dmg: darkMode ? 1 : Math.max(4, Math.round(rawProjDmg * 0.42 * dmgMult)),
-              life: 2.3,
+              life: maxBotFireRange / Math.max(1, projSpd) + 0.12,
               team: b.team,
               owner: b,
               col: (activeGameMode === 'teams' && TEAMS[b.team % 4]) ? TEAMS[b.team % 4].hex : '#ff7a3d'
@@ -5141,7 +5418,7 @@
             b.strikeT = 0.16; b.strikeDur = 0.16;
             addMuzzle(b.x + adx / ad * 0.9, 0.78, b.z + adz / ad * 0.9, b.weapon === 'staff' ? '#d39bff' : '#ffe27a');
             if (Math.hypot(b.x - player.x, b.z - player.z) < 22) sfx.shot(b.weapon);
-          } else if (!isRanged && d < (wObj ? Math.max(2.35, wObj.range * 1.02) : 2.15)) {
+          } else if (!isRanged && d < bMelReach) {
             b.wind = clamp(0.26 * cdMult, 0.18, 0.30);
             b.atkCd = Math.max(0.58, (wObj ? wObj.cd * 1.15 : 0.82) * cdMult);
             b.lunge = [dx / d, dz / d];
@@ -5152,7 +5429,7 @@
       } else {
         // Если далеко и все цели вне зоны — выходим ближе к центру / врагам, а не стоим в углу
         if (!darkMode && (activeGameMode === 'skirmish' || activeGameMode === 'teams' || activeGameMode === 'onevsall')) {
-          const ang = moveToWorldPoint(tgt.x, tgt.z, Math.min(maxAllowedSpd, 3.6 * (botDiffCfg.spdMult || 1)));
+          const ang = moveToWorldPoint(tgt.x, tgt.z, Math.min(maxAllowedSpd, 3.6 * (botDiffCfg.spdMult || 1) * clamp(skSpdMul, 0.88, 1.24)));
           let diff = ang - b.heading; while (diff > PI) diff -= TAU; while (diff < -PI) diff += TAU;
           b.heading += diff * Math.min(1, 7 * dt);
         } else {
@@ -5178,11 +5455,11 @@
           const lungeSpd = Math.min(maxAllowedSpd, 6.2 * (botDiffCfg.spdMult || 1));
           moveEnt(b, (wdx / wd) * lungeSpd * dt, (wdz / wd) * lungeSpd * dt, 0.55);
         }
-        const reach = wObj && wObj.kind === 'melee' ? Math.max(2.35, wObj.range * 0.98 + 0.45) : 2.15;
+        const reach = (wObj && wObj.kind === 'melee' ? Math.max(2.35, wObj.range * 0.98 + 0.45) : 2.15) * (bSk.reach || 1);
         if (b.wind <= 0 && !isRanged) {
           b.strikeT = 0.22; b.strikeDur = 0.22;
           if (wd < reach && hasLosBetween(b.x, b.z, wt.x, wt.z)) {
-            const rawDmg = wObj ? Math.min(15, wObj.dmg * 0.42) : 8;
+            const rawDmg = (wObj ? Math.min(15, wObj.dmg * 0.42) : 8) * (bSk.mel || 1) * (bSk.all || 1);
             const hitDmg = Math.max(4, Math.round(rawDmg * (b.rageBot > 0 ? 1.3 : 1) * (b.pendingDmgMult || botDiffCfg.dmgMult || 1)));
             if (wt === player) {
               if (spawnGraceT <= 0 && b.team !== 0) hurtPlayer(hitDmg);
@@ -5243,7 +5520,11 @@
 
     updateBullets(dt);
     for (let i = eb.length - 1; i >= 0; i--) {
-      const e = eb[i]; e.x += e.dx * e.sp * dt; e.z += e.dz * e.sp * dt; e.life -= dt;
+      const e = eb[i];
+      const step = e.sp * dt;
+      e.x += e.dx * step; e.z += e.dz * step;
+      e.dist = (e.dist || 0) + step;
+      e.life -= dt;
       let hit = false;
       if (e.team !== 0 && Math.hypot(player.x - e.x, player.z - e.z) < 0.8) {
         hurtPlayer(e.dmg);
@@ -5259,7 +5540,7 @@
           }
         }
       }
-      if (hit || e.life <= 0 || wallPoint(e.x, e.z)) eb.splice(i, 1);
+      if (hit || e.life <= 0 || (e.range > 0 && e.dist >= e.range) || wallPoint(e.x, e.z)) eb.splice(i, 1);
     }
     for (let i = 0; i < chests.length; i++) if (chests[i].flash > 0) chests[i].flash -= dt;
 
@@ -5878,12 +6159,13 @@
         drawModel(MODELS[o.type] || MODELS.coin, o.x, pgy + (flat ? 0.02 : 0.75 + Math.sin(time * 3 + o.x) * 0.12), o.z, flat ? 0 : time * 1.6, 1.15);
       } else if (item.kind === 'bot') {
         const sc = o.boss ? 2.4 : 1, bgy = groundY(o.x, o.z);
-        const teamColor = (activeGameMode === 'teams' && !o.boss && TEAMS[o.team % 4]) ? TEAMS[o.team % 4].color : BOT_COLOR;
-        const col = o.hyp > 0 ? [230, 120, 220] : (o.stun > 0 ? [120, 160, 230] : (o.wind > 0 ? [225, 80, 80] : (o.boss ? [150, 60, 170] : teamColor)));
+        const bSk = o.boss ? null : skinById(o.skinId);
+        const statusCol = o.hyp > 0 ? [230, 120, 220] : (o.stun > 0 ? [120, 160, 230] : (o.wind > 0 ? [225, 80, 80] : (o.boss ? [150, 60, 170] : null)));
         const bSpd = o.walkSpd || 0, bPh = o.walkPhase || 0;
         const stepBounce = Math.abs(Math.sin(bPh)) * 0.14 * bSpd;
         const idleFloat = Math.sin(time * 2.6 + o.hx * 1.3) * 0.025 * (1 - Math.min(1, bSpd));
-        const by = bgy + (0.5 + stepBounce + idleFloat) * sc;
+        const baseHh = o.boss ? 0.5 : (bSk.hh || 0.5);
+        const by = bgy + (baseHh + stepBounce + idleFloat) * sc;
         let bAtk = 0;
         if (o.wind > 0) bAtk = -0.65 * (1 - clamp(o.wind / 0.24, 0, 1)) - 0.2;
         else if (o.strikeT > 0) bAtk = Math.sin((o.strikeT / Math.max(0.05, o.strikeDur || 0.22)) * PI) * 1.05;
@@ -5897,7 +6179,10 @@
           atk: bAtk,
           atkDir: 1
         };
-        drawModel(o.boss ? BOSS_PARTS : BOT_PARTS, o.x, by, o.z, o.heading, sc, Math.max(0, o.flash / 0.12) * 0.8, col, bAnim);
+        drawModel(o.boss ? BOSS_PARTS : bSk.parts, o.x, by, o.z, o.heading, sc, Math.max(0, o.flash / 0.12) * 0.8, statusCol, bAnim);
+        if (!o.boss && o.shieldT > 0) {
+          drawCircle3Stroke(o.x, o.z, 0.88, 0.05, 14, '#7bdff2', 2.4);
+        }
         if (o.weapon && MODELS[o.weapon]) {
           const bw = WEAPONS[o.weapon];
           let wa = o.heading, wf = 0.25 * sc + Math.sin(bPh) * 0.11 * bSpd * sc, wy = -0.04 * sc;
@@ -5914,9 +6199,10 @@
           drawModel(MODELS[o.weapon], o.x + _xformOx, by + _xformOy, o.z + _xformOz, wa, 0.85 * sc);
         }
         if (!o.boss) {
-          hpBar3(o.x, bgy + 1.5, o.z, o.hp / o.max, 1.1, o.team === 0 ? '#4ea6ff' : null);
+          const teamFill = activeGameMode === 'teams' && TEAMS[o.team % 4] ? TEAMS[o.team % 4].hex : (o.team === 0 ? '#4ea6ff' : null);
+          hpBar3(o.x, bgy + baseHh * 2 + 0.5, o.z, o.hp / o.max, 1.1, teamFill);
           if (o.team === 0) {
-            projOut(o.x, bgy + 1.82, o.z);
+            projOut(o.x, bgy + baseHh * 2 + 0.82, o.z);
             if (_pd > NEAR) {
               ctx.font = 'bold 11px sans-serif'; ctx.fillStyle = '#7ec8ff';
               ctx.fillText('СВОЙ', _px, _py);
@@ -6037,7 +6323,8 @@
       projOut(bm.x0, groundY(bm.x0, bm.z0) + 0.7, bm.z0); if (_pd < NEAR) continue;
       const ax = _px, ay = _py;
       projOut(bm.x1, groundY(bm.x1, bm.z1) + 0.7, bm.z1); if (_pd < NEAR) continue;
-      ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(_px, _py); ctx.strokeStyle = `rgba(120,230,255,${bm.t * 2.5})`; ctx.lineWidth = 14; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(_px, _py);
+      ctx.strokeStyle = `rgba(${bm.col || '120,230,255'},${bm.t * 2.5})`; ctx.lineWidth = 14; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke();
     }
     for (let i = 0; i < eb.length; i++) {
       const e = eb[i]; projOut(e.x, groundY(e.x, e.z) + 0.7, e.z); if (_pd < NEAR) continue;
