@@ -189,7 +189,7 @@
         const a = baseAng + ((ai / 8) - 0.5) * PI;
         const cx = b.x + Math.sin(a) * r;
         const cz = b.z + Math.cos(a) * r;
-        if (hitsSolid(cx, cz, 0.58)) continue;
+        if (hitsSolid(cx, cz, 0.42)) continue;
         if (hasLosBetween(cx, cz, player.x, player.z)) continue;
         const distPlayer = Math.hypot(cx - player.x, cz - player.z);
         if (distPlayer < 4.5 || distPlayer > 10.5) continue;
@@ -454,7 +454,7 @@
           const offX = (-wdz / wd) * laneSign * 0.42 + allyRepX * 0.7;
           const offZ = (wdx / wd) * laneSign * 0.42 + allyRepZ * 0.7;
           const candX = wp[0] + offX, candZ = wp[1] + offZ;
-          if (!ctx.hitsSolid || !ctx.hitsSolid(candX, candZ, 0.56)) {
+          if (!ctx.hitsSolid || !ctx.hitsSolid(candX, candZ, 0.42)) {
             moveTx = candX;
             moveTz = candZ;
           } else {

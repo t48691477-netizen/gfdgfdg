@@ -214,6 +214,13 @@
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
   .th-item.you { border-color: rgba(78,166,255,.65); background: rgba(78,166,255,.18); }
   .th-item.dead { opacity: .38; text-decoration: line-through; }
+  #modeHud { display: none; position: fixed; top: calc(10px + var(--sat)); left: 50%; transform: translateX(-50%); z-index: 6;
+    gap: 8px; padding: 5px 12px; border-radius: 12px; background: rgba(9,13,30,.9);
+    border: 1.5px solid rgba(255,209,102,.32); pointer-events: none;
+    font: 700 12.5px/1.25 sans-serif; color: #eef2ff; white-space: nowrap; }
+  body.ingame #modeHud.vis { display: flex; align-items: center; }
+  #modeHud .mh-hi { color: #ffd166; font-weight: 800; }
+  #modeHud .mh-ct { color: #7ef29d; font-weight: 700; }
   #bossBar { display: none; position: absolute; top: 118px; left: 14px; right: 14px; height: 18px; border-radius: 9px; background: rgba(0,0,0,.55);
     border: 2px solid rgba(255,255,255,.3); overflow: hidden; z-index: 5; pointer-events: none; }
   #bossBar.vis { display: block; }
@@ -303,9 +310,9 @@
     .row small { font-size: 12px; }
   }
   @media (max-width: 640px) {
-    #teamHud { top: calc(60px + var(--sat)); max-width: calc(100vw - 120px); flex-wrap: wrap; justify-content: center; font-size: 11px; padding: 4px 8px; }
+    #teamHud, #modeHud { top: calc(60px + var(--sat)); max-width: calc(100vw - 120px); flex-wrap: wrap; justify-content: center; font-size: 11px; padding: 4px 8px; }
     #onlineHud { top: calc(58px + var(--sat)); font-size: 11px; padding: 4px 10px; }
-    #streakBanner { top: calc(92px + var(--sat)); font-size: 12.5px; }
+    #streakBanner, #eventBanner { top: calc(96px + var(--sat)); font-size: 12px; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
     .screen { padding: calc(12px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal)); }
@@ -438,10 +445,10 @@
   }
   .mode-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     gap: 8px;
   }
-  @media (max-width: 560px) { .mode-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .mode-btn.on {
     background: linear-gradient(145deg, rgba(78, 166, 255, .32), rgba(123, 223, 242, .14));
     border-color: #7bdff2;
@@ -499,6 +506,26 @@
     transition: opacity .16s ease, transform .16s ease;
   }
   #streakBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #eventBanner {
+    position: fixed;
+    top: 94px;
+    left: 50%;
+    transform: translate(-50%, -6px) scale(0.95);
+    z-index: 7;
+    padding: 6px 15px;
+    border-radius: 12px;
+    background: rgba(16, 24, 52, .94);
+    border: 1.5px solid rgba(123, 223, 242, .8);
+    color: #fff;
+    font: 800 13.5px/1.2 sans-serif;
+    letter-spacing: .3px;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, .7);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .18s ease, transform .18s ease;
+    white-space: nowrap;
+  }
+  #eventBanner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
   /* ================= адаптивное управление: ПК / планшет / телефон / разворот ================= */
   :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
@@ -615,6 +642,7 @@
 <div id="buffVig"></div>
 <div id="aimReticle"><span class="ret-ring"></span><span class="ret-hit"></span><span class="ret-dot"></span></div>
 <div id="streakBanner"></div>
+<div id="eventBanner"></div>
 <div id="onlineHud">🌐 <span id="onlineHudText">Онлайн</span></div>
 
 <div id="hud">
@@ -625,6 +653,7 @@
   <div id="fpsBadge">FPS: --</div>
 </div>
 <div id="teamHud"></div>
+<div id="modeHud"></div>
 <div id="bossBar"><div id="bossFill"></div><span>👹 Босс</span></div>
 <div id="topR"><div id="coinHud">🪙 <span id="coinN">0</span></div><button id="pauseBtn">⏸</button></div>
 <div id="slots"></div>
@@ -691,6 +720,11 @@
         <span>🤖 Ботов на карте:</span>
         <div class="cnt-btns" id="botCountBtns"></div>
       </div>
+      <div class="cnt-row" id="mutatorRow">
+        <span>🎲 Модификатор:</span>
+        <div class="cnt-btns" id="mutatorBtns" style="flex-wrap:wrap"></div>
+      </div>
+      <div class="diff-desc" id="mutatorDesc" style="margin-top:6px"></div>
     </div>
     <div class="diff-panel" id="botDiffPanel">
       <div class="diff-head">
@@ -826,10 +860,12 @@
 
   // ================= СОХРАНЕНИЕ И БАЗОВЫЕ УТИЛИТЫ =================
   const SAVE_KEY = 'arenaSave_v2';
-  let save = { tokens: 0, orient: 'auto', coins: 60, skins: ['cube'], skin: 'cube', sound: true, immortal: false, ctrl: 'auto', sens: 1, botDiff: 'medium', gameMode: 'skirmish', botCount: 8, gfx: 'auto' };
+  let save = { tokens: 0, orient: 'auto', coins: 60, skins: ['cube'], skin: 'cube', sound: true, immortal: false, ctrl: 'auto', sens: 1, botDiff: 'medium', gameMode: 'skirmish', mutator: 'none', botCount: 8, bestWave: 1, gfx: 'auto' };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s }; } catch (e) {}
   if (!save.botDiff) save.botDiff = 'medium';
-  if (!['skirmish', 'teams', 'onevsall'].includes(save.gameMode)) save.gameMode = 'skirmish';
+  if (!['skirmish', 'teams', 'onevsall', 'survival', 'crown'].includes(save.gameMode)) save.gameMode = 'skirmish';
+  if (!['none', 'turbo', 'melee', 'vamp', 'loot'].includes(save.mutator)) save.mutator = 'none';
+  save.bestWave = Math.max(1, Number(save.bestWave) || 1);
   if (![6, 8, 10, 12].includes(Number(save.botCount))) save.botCount = 8; else save.botCount = Number(save.botCount);
   if (!['auto', 'fast', 'high'].includes(save.gfx)) save.gfx = 'auto';
   const walletText = () => save.coins + (save.tokens ? '  ·  🎖 ' + save.tokens : '');
@@ -1589,7 +1625,7 @@
   };
   const WKEYS = Object.keys(WEAPONS);
   const FIST = { name: 'Кулаки', icon: '👊', dmg: 8, range: 1.5, arc: PI * 0.5, cd: 0.35, kind: 'melee' };
-  const PICK_ICON = { ammo: '📦', coin: '🪙', heal: '🩹', energy: '⚡', rage: '🔥', token: '🎖️', gem: '💎', shield: '🛡️', magnet: '🧲', exit: '🚪' };
+  const PICK_ICON = { ammo: '📦', coin: '🪙', heal: '🩹', energy: '⚡', rage: '🔥', token: '🎖️', gem: '💎', shield: '🛡️', magnet: '🧲', exit: '🚪', crown: '👑' };
   WKEYS.forEach(k => { PICK_ICON[k] = WEAPONS[k].icon; });
 
   const DECOS = {
@@ -2672,7 +2708,28 @@
       label: 'Один против всех',
       sub: '1 человек против отряда',
       desc: 'Ты один против всех ботов на арене. Боты не бьют друг друга, вооружаются из ящиков и охотятся только за тобой.'
+    },
+    survival: {
+      id: 'survival',
+      icon: '🌊',
+      label: 'Волны Орды',
+      sub: '5 волн + элитные боссы',
+      desc: 'Наступают 5 нарастающих волн врагов с краёв арены! На 3-й и 5-й волне выходит элитный чемпион. Между волнами — лечение и монеты.'
+    },
+    crown: {
+      id: 'crown',
+      icon: '👑',
+      label: 'Охота за короной',
+      sub: 'Удержи корону до 45 очков',
+      desc: 'Золотая корона в центре карты даёт +1 очко в секунду и ускорение! Первый боец (ты или бот), набравший 45 очков, побеждает.'
     }
+  };
+  const MUTATORS = {
+    none:  { id: 'none',  icon: '⚖',  label: 'Классика',      desc: 'Стандартные правила боя без модификаторов.' },
+    turbo: { id: 'turbo', icon: '⚡', label: 'Турбо',         desc: 'Скорость всех бойцов +30%, быстрая перезарядка ударов и спецприёмов!' },
+    melee: { id: 'melee', icon: '⚔',  label: 'Только клинки', desc: 'Никакого огнестрела и метательного оружия — чистая рубка в ближнем бою!' },
+    vamp:  { id: 'vamp',  icon: '🩸', label: 'Вампиризм',     desc: 'Все бойцы восстанавливают 25% от нанесённого урона прямо в бою!' },
+    loot:  { id: 'loot',  icon: '🎁', label: 'Дождь лута',    desc: '+40% сундуков на арене и частые золотые аирдропы с воздуха!' }
   };
   const BOT_VS_BOT_DMG_MULT = 0.35;
 
@@ -2680,15 +2737,20 @@
   let curMap = null, gridW = 21, gridH = 21, ARENA = 21;
   let walls = [], wallList = [], chests = [], pickups = [], bots = [], decos = [], decoCell = {}, eb = [], bossDiff = -1, fromEditor = false, boss = null;
   const bullets = [], fx = [], sparks = [], texts = [], rings = [], muzzleFlashes = [], ambParticles = [];
-  const player = { x: 0, z: 0, heading: 0, speed: 0, bob: 0, pitch: 0, roll: 0, twist: 0, swing: null, hp: 100, team: 0 };
+  const player = { x: 0, z: 0, heading: 0, speed: 0, bob: 0, pitch: 0, roll: 0, twist: 0, swing: null, hp: 100, team: 0, crownHolder: false };
   let MAXHP = 100;
   let spT = 0, laterQ = [], zones = [], beams = [], turrets = [], dashT = 0, dashDir = [0, 1], dashHit = [];
   let slots = [null, null, null], ammoMap = {}, aimOn = false, sel = null, kills = 0, runCoins = 0, atkCd = 0, time = 0, speedT = 0, rageT = 0, hurtT = 0, shieldT = 0, magnetT = 0, darkMode = false, lastMapIdx = 0;
   let spawn = [0, 0], sinceHit = 0;
   let camShake = 0, fovKick = 0, hitMarkerT = 0, hitMarkerCrit = false, fireRetT = 0;
   let dashCd = 0, dashDodgeT = 0, dashDodgeDir = [0, 1];
-  let swingDir = 1, killStreak = 0, streakT = 0, fpSwayX = 0, fpSwayY = 0, lastBobHalf = 0, spawnGraceT = 0;
-  let activeGameMode = 'skirmish', matchTotalEnemies = 0, matchFinished = false;
+  let swingDir = 1, killStreak = 0, streakT = 0, eventBannerT = 0, fpSwayX = 0, fpSwayY = 0, lastBobHalf = 0, spawnGraceT = 0;
+  let activeGameMode = 'skirmish', activeMutator = 'none', matchTotalEnemies = 0, matchFinished = false;
+  let survivalState = { wave: 1, maxWaves: 5, breakT: 0 };
+  let crownState = { playerPts: 0, targetPts: 45, coinTick: 0 };
+  let airdropState = { active: false, state: 'idle', x: 0, z: 0, t: 0, maxT: 4.0, nextT: 22 };
+  let activeContract = null;
+  let _lastModeHudKey = '';
 
   const stick = { x: 0, y: 0 };
   let atkHeld = false;
@@ -3374,27 +3436,59 @@
   const wallAt = (i, j) => i >= 0 && j >= 0 && i < gridH && j < gridW && walls[i][j];
   const wallPoint = (x, z) => wallAt(cellI(z), cellJ(x));
 
+  const PLAYER_R = 0.40;
+  const DECO_HIT_R = {
+    tree: 0.26,
+    palm: 0.22,
+    cactus: 0.28,
+    barrel: 0.41,
+    snow: 0.43,
+    rock: 0.54,
+    statue: 0.48,
+    tent: 0.74,
+    house: 0.88,
+    fence: 0.36
+  };
+  const DECO_OBB = {
+    fence: [0.86, 0.10],
+    house: [0.90, 0.90],
+    statue: [0.50, 0.50],
+    tent: [0.76, 0.76]
+  };
+
   function hitsSolid(x, z, r) {
     const i0 = cellI(z), j0 = cellJ(x);
+    const rSq = r * r;
     for (let i = i0 - 1; i <= i0 + 1; i++) {
       for (let j = j0 - 1; j <= j0 + 1; j++) {
         if (wallAt(i, j)) {
           const cx = (j - (gridW - 1) / 2) * 2, cz = ((gridH - 1) / 2 - i) * 2;
           const nx = Math.max(cx - 1, Math.min(cx + 1, x)), nz = Math.max(cz - 1, Math.min(cz + 1, z));
           const dx = x - nx, dz = z - nz;
-          if (dx * dx + dz * dz < r * r) return true;
+          if (dx * dx + dz * dz < rSq) return true;
         }
         const o = decoCell[i * 1000 + j];
         if (o) {
-          const dx = x - o.x, dz = z - o.z, rr = r + 0.75;
-          if (dx * dx + dz * dz < rr * rr) return true;
+          const obb = DECO_OBB[o.t];
+          if (obb) {
+            const c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0);
+            const vx = x - o.x, vz = z - o.z;
+            const lx = -vx * c + vz * s, lz = vx * s + vz * c;
+            const dx = Math.max(0, Math.abs(lx) - obb[0]), dz = Math.max(0, Math.abs(lz) - obb[1]);
+            if (dx * dx + dz * dz < rSq) return true;
+          } else {
+            const dx = x - o.x, dz = z - o.z, rr = r + (DECO_HIT_R[o.t] || 0.40);
+            if (dx * dx + dz * dz < rr * rr) return true;
+          }
         }
       }
     }
-    const cr = r + 0.7;
     for (let k = 0; k < chests.length; k++) {
-      const c = chests[k], dx = x - c.x, dz = z - c.z;
-      if (dx * dx + dz * dz < cr * cr) return true;
+      const c = chests[k];
+      const nx = Math.max(c.x - 0.66, Math.min(c.x + 0.66, x));
+      const nz = Math.max(c.z - 0.47, Math.min(c.z + 0.47, z));
+      const dx = x - nx, dz = z - nz;
+      if (dx * dx + dz * dz < rSq) return true;
     }
     return false;
   }
@@ -3441,6 +3535,7 @@
       coverSeek: Math.random() < 0.3,
       angryT: 0,
       lastShotAt: 0,
+      crownHolder: false, crownPts: 0,
       walkPhase: Math.random() * TAU, walkSpd: 0, fwdSpd: 0, strafeSpd: 0, movePitch: 0, moveRoll: 0, strikeT: 0, strikeDur: 0.22
     };
   }
@@ -3528,7 +3623,7 @@
         const ch = curMap.cells[i][j] || '';
         if (ch === 'C' || ch === 'P' || ch === 'B' || ch === 'p:exit') continue;
         const x = (j - (gridW - 1) / 2) * 2, z = ((gridH - 1) / 2 - i) * 2;
-        if (hitsSolid(x, z, 0.72)) continue;
+        if (hitsSolid(x, z, 0.52)) continue;
         const dp = Math.hypot(x - spawn[0], z - spawn[1]);
         if (dp < minDistFromPlayer || dp > maxDistFromPlayer) continue;
         spots.push([x, z, i, j]);
@@ -3677,11 +3772,13 @@
     lastMapIdx = mi; bossDiff = diff; boss = null; bgGrad = null; horizonGrad = null; horizonGradKey = '';
     curMap = normMap(typeof mi === 'object' ? mi : MAPS[mi]); darkMode = !!curMap.dark;
     activeGameMode = diff >= 0 ? 'boss' : (save.gameMode || 'skirmish');
+    activeMutator = (diff >= 0 || darkMode) ? 'none' : (MUTATORS[save.mutator] ? save.mutator : 'none');
     matchFinished = false;
     gridH = curMap.h; gridW = curMap.w; ARENA = Math.max(gridW, gridH);
     walls = []; wallList = []; chests = []; pickups = []; bots = []; decos = []; decoCell = {}; eb = [];
     bullets.length = fx.length = sparks.length = texts.length = rings.length = muzzleFlashes.length = ambParticles.length = 0;
-    spawn = [0, 0]; let hasSpawn = false, spI = Math.floor(gridH / 2), spJ = Math.floor(gridW / 2);
+    spawn = [0, 0];
+    let hasSpawnFlag = false, spI = Math.floor(gridH / 2), spJ = Math.floor(gridW / 2);
     const rawBotSpots = [];
 
     for (let i = 0; i < gridH; i++) {
@@ -3692,7 +3789,7 @@
         const isW = ch === '#' || ch === '*';
         row[j] = isW;
         if (isW) wallList.push({ x, z, i, j, mask: 0, col: null, alt: ch === '*', gy: 0 });
-        else if (ch === 'P') { spawn = [x, z]; hasSpawn = true; spI = i; spJ = j; }
+        else if (ch === 'P') { spawn = [x, z]; hasSpawnFlag = true; spI = i; spJ = j; }
         else if (ch === 'D' && diff < 0) rawBotSpots.push([x, z, i, j]);
         else if (ch === 'B') {
           const effDiff = diff >= 0 ? diff : 0;
@@ -3701,15 +3798,36 @@
           bots.push(boss);
         }
         else if (ch === 'C') chests.push({ x, z, hp: 60, max: 60, flash: 0 });
-        else if (ch.startsWith('p:')) pickups.push({ type: ch.slice(2), x, z, perm: ch === 'p:ammo' || ch === 'p:heal', taken: false, respawn: 0 });
+        else if (ch.startsWith('p:')) {
+          const pType = ch.slice(2);
+          if (activeMutator === 'melee' && WEAPONS[pType] && WEAPONS[pType].kind === 'proj') continue;
+          pickups.push({ type: pType, x, z, perm: ch === 'p:ammo' || ch === 'p:heal', taken: false, respawn: 0 });
+        }
       }
       walls.push(row);
     }
 
-    if (!hasSpawn) {
+    if (!hasSpawnFlag) {
       outer: for (let r = 0; r < gridH; r++) for (let j = 0; j < gridW; j++) {
         const i = Math.floor(gridH / 2) + (r % 2 ? 1 : -1) * Math.ceil(r / 2);
         if (i >= 0 && i < gridH && !walls[i][j]) { spawn = [(j - (gridW - 1) / 2) * 2, ((gridH - 1) / 2 - i) * 2]; spI = i; spJ = j; break outer; }
+      }
+    }
+
+    // В режиме «Охота за короной» спавним игрока с краю, а корону — в центре арены
+    if (activeGameMode === 'crown' && diff < 0 && !darkMode) {
+      const edgeCandidates = [];
+      for (let i = 2; i < gridH - 2; i++) {
+        for (let j = 2; j < gridW - 2; j++) {
+          if (!walls[i][j]) {
+            const ex = (j - (gridW - 1) / 2) * 2, ez = ((gridH - 1) / 2 - i) * 2;
+            if (Math.hypot(ex, ez) > ARENA * 0.42) edgeCandidates.push([ex, ez, i, j]);
+          }
+        }
+      }
+      if (edgeCandidates.length) {
+        const pickSp = edgeCandidates[0];
+        spawn = [pickSp[0], pickSp[1]]; spI = pickSp[2]; spJ = pickSp[3];
       }
     }
 
@@ -3740,7 +3858,7 @@
       if (!isCustomEditorMap) {
         const jAmt = d[1] ? 0.42 : 0.72;
         const tx = ox + (rng() * 2 - 1) * jAmt, tz = oz + (rng() * 2 - 1) * jAmt;
-        if (jitterOk(tx, tz, d[1] ? 0.78 : 0.35)) { ox = tx; oz = tz; }
+        if (jitterOk(tx, tz, d[1] ? (DECO_HIT_R[t] || 0.48) : 0.35)) { ox = tx; oz = tz; }
       }
       const o = { x: ox, z: oz, e: d[0], solid: d[1], t, rot: rng() * TAU, gy: decoGroundY(ox, oz) };
       decos.push(o); if (d[1]) decoCell[i * 1000 + j] = o;
@@ -3762,7 +3880,7 @@
         if (ch === 'P' || ch === 'B' || ch === 'D' || ch === 'C' || ch === 'p:exit' || ch.startsWith('p:')) continue;
         let ox = (rj - (gridW - 1) / 2) * 2 + (rng() * 2 - 1) * 0.65;
         let oz = ((gridH - 1) / 2 - ri) * 2 + (rng() * 2 - 1) * 0.65;
-        if (!jitterOk(ox, oz, 0.85)) continue;
+        if (!jitterOk(ox, oz, 0.55)) continue;
         if (boss && Math.hypot(ox - boss.x, oz - boss.z) < 3.4) continue;
         const dt = biomePool[Math.floor(rng() * biomePool.length)];
         const dd = DECOS[dt]; if (!dd) continue;
@@ -3774,7 +3892,7 @@
       for (let k = 0; k < chests.length; k++) {
         const c = chests[k];
         const tx = c.x + (rng() * 2 - 1) * 0.55, tz = c.z + (rng() * 2 - 1) * 0.55;
-        if (jitterOk(tx, tz, 0.72)) { c.x = tx; c.z = tz; }
+        if (jitterOk(tx, tz, 0.68)) { c.x = tx; c.z = tz; }
       }
       for (let k = 0; k < pickups.length; k++) {
         const p = pickups[k];
@@ -3787,8 +3905,8 @@
     ensureArenaConnectivity(spI, spJ);
 
     if (diff < 0) {
-      const wantCount = activeGameMode === 'teams' ? 11 : (save.botCount || 8);
-      const minP = darkMode ? 8.5 : 7.0;
+      const wantCount = activeGameMode === 'teams' ? 11 : (activeGameMode === 'survival' ? 4 : (save.botCount || 8));
+      const minP = darkMode ? 8.5 : (activeGameMode === 'survival' ? 9.0 : 7.0);
       const freeAll = collectFreeSpawnCells(minP);
       // Раздаём ботам разных игровых бойцов из SKINS без повторов подряд
       const skinBag = SKINS.map(s => s.id);
@@ -3833,26 +3951,26 @@
           }
         }
       } else {
-        // Свободный бой (каждый сам + давление на игрока) или Один против всех (все боты в 1 вражеском союзе)
-        const validD = rawBotSpots.filter(pt => !hitsSolid(pt[0], pt[1], 0.65) && Math.hypot(pt[0] - spawn[0], pt[1] - spawn[1]) >= 5.5);
+        // Свободный бой / Охота за короной / Один против всех / Волны Орды
+        const validD = rawBotSpots.filter(pt => !hitsSolid(pt[0], pt[1], 0.50) && Math.hypot(pt[0] - spawn[0], pt[1] - spawn[1]) >= 5.5);
         const chosen = [];
-        if (validD.length >= wantCount) {
+        if (validD.length >= wantCount && activeGameMode !== 'survival') {
           const step = validD.length / wantCount;
           for (let k = 0; k < wantCount; k++) chosen.push(validD[Math.floor(k * step)]);
         } else {
-          chosen.push(...validD);
+          if (activeGameMode !== 'survival') chosen.push(...validD);
           const remaining = wantCount - chosen.length;
           const extraPool = freeAll.filter(pt => !chosen.some(c => Math.hypot(c[0] - pt[0], c[1] - pt[1]) < 2.6));
           chosen.push(...pickSpreadSpots(extraPool, remaining, [spawn, ...chosen], 3.8));
         }
         for (let k = 0; k < chosen.length; k++) {
-          const teamId = activeGameMode === 'onevsall' ? 1 : (k + 1);
+          const teamId = (activeGameMode === 'onevsall' || activeGameMode === 'survival') ? 1 : (k + 1);
           bots.push(makeBot(chosen[k][0], chosen[k][1], !!curMap.royal, false, teamId, nextBotSkin()));
         }
       }
 
-      // Лишь немногие боты (макс 1-2 на всю карту) появляются с дальнобойным оружием; остальные — рукопашные и добывают только ближнее оружие
-      if (!darkMode && bots.length > 0) {
+      // Лишь немногие боты (макс 1-2) спавнятся с дальнобойным оружием; в режиме «Только клинки» — только рукопашные
+      if (!darkMode && bots.length > 0 && activeMutator !== 'melee') {
         const enemyCandidates = bots.filter(b => b.team !== 0);
         const rangedCap = enemyCandidates.length >= 8 ? 2 : (enemyCandidates.length >= 3 ? 1 : 0);
         const pickedIndices = new Set();
@@ -3868,8 +3986,19 @@
         }
       }
 
-      // Гарантируем достаточно ящиков по всей карте (с хаотичным микро-смещением), чтобы все могли добыть оружие!
-      const minChests = activeGameMode === 'teams' ? 16 : Math.max(12, wantCount + 4);
+      // В режиме «Охота за короной» ставим Золотую Корону на свободную центральную точку карты
+      if (activeGameMode === 'crown' && !darkMode) {
+        let cx = 0, cz = 0;
+        if (hitsSolid(cx, cz, 0.55)) {
+          const centerFree = collectFreeSpawnCells(0, 12).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+          if (centerFree.length) { cx = centerFree[0][0]; cz = centerFree[0][1]; }
+        }
+        pickups.push({ type: 'crown', x: cx, z: cz, perm: false, taken: false, respawn: 0 });
+      }
+
+      // Гарантируем достаточно ящиков по всей карте (+40% при модификаторе Дождь лута)
+      let minChests = activeGameMode === 'teams' ? 16 : Math.max(12, wantCount + 4);
+      if (activeMutator === 'loot') minChests = Math.round(minChests * 1.4);
       if (chests.length < minChests) {
         const needC = minChests - chests.length;
         const chestCandidates = collectFreeSpawnCells(3.2).filter(pt =>
@@ -3880,7 +4009,7 @@
         for (let k = 0; k < addedChests.length; k++) {
           let cx = addedChests[k][0], cz = addedChests[k][1];
           const tx = cx + (rng() * 2 - 1) * 0.45, tz = cz + (rng() * 2 - 1) * 0.45;
-          if (jitterOk(tx, tz, 0.72) && !hitsSolid(tx, tz, 0.72)) { cx = tx; cz = tz; }
+          if (jitterOk(tx, tz, 0.68) && !hitsSolid(tx, tz, 0.65)) { cx = tx; cz = tz; }
           chests.push({ x: cx, z: cz, hp: 60, max: 60, flash: 0 });
         }
       }
@@ -3946,6 +4075,80 @@
       return `<span class="${cls}" style="color:${tm.hex}">${tm.icon} ${c}</span>`;
     }).join('');
   }
+  function showEventBanner(txt, borderCol = 'rgba(123, 223, 242, .85)') {
+    const el = $('eventBanner');
+    if (!el) return;
+    el.textContent = txt;
+    el.style.borderColor = borderCol;
+    el.classList.add('show');
+    eventBannerT = 2.6;
+  }
+  function rollContract() {
+    if (darkMode) return null;
+    const pool = activeGameMode === 'survival'
+      ? [
+          { type: 'kills', label: 'Бойцы повержены', target: 8, reward: 35 },
+          { type: 'chests', label: 'Сундуки', target: 3, reward: 30 },
+          { type: 'melee_dmg', label: 'Ближний урон', target: 300, reward: 35 }
+        ]
+      : [
+          { type: 'chests', label: 'Разбить сундуки', target: 3, reward: 30 },
+          { type: 'kills', label: 'Убить врагов', target: 4, reward: 35 },
+          { type: 'melee_dmg', label: 'Урон в ближнем бою', target: 240, reward: 30 },
+          { type: 'airdrop', label: 'Взять аирдроп', target: 1, reward: 35 }
+        ];
+    const picked = pool[(Math.random() * pool.length) | 0];
+    return { type: picked.type, label: picked.label, cur: 0, target: picked.target, reward: picked.reward, done: false };
+  }
+  function progContract(type, amt) {
+    if (!activeContract || activeContract.done || activeContract.type !== type) return;
+    activeContract.cur = Math.min(activeContract.target, activeContract.cur + amt);
+    if (activeContract.cur >= activeContract.target) {
+      activeContract.done = true;
+      addCoins(activeContract.reward, player.x, player.z);
+      showEventBanner(`📜 Контракт выполнен! +${activeContract.reward} 🪙`, 'rgba(126, 242, 157, .9)');
+    }
+  }
+  function renderModeHud() {
+    const mh = $('modeHud');
+    if (!mh) return;
+    if (state !== 'play' || activeGameMode === 'teams') {
+      if (_lastModeHudKey !== 'off') { _lastModeHudKey = 'off'; mh.classList.remove('vis'); }
+      return;
+    }
+    const parts = [];
+    if (activeGameMode === 'survival') {
+      const rem = countAliveEnemies();
+      parts.push(`<span class="mh-hi">🌊 Волна ${survivalState.wave}/${survivalState.maxWaves}</span>`);
+      if (survivalState.breakT > 0) parts.push(`<span>следующая: ${Math.ceil(survivalState.breakT)}с</span>`);
+      else parts.push(`<span>врагов: ${rem}</span>`);
+    } else if (activeGameMode === 'crown') {
+      let topBotPts = 0;
+      for (let i = 0; i < bots.length; i++) if (!bots[i].dead && (bots[i].crownPts || 0) > topBotPts) topBotPts = bots[i].crownPts;
+      const pPts = Math.floor(crownState.playerPts);
+      const bPts = Math.floor(topBotPts);
+      parts.push(`<span class="mh-hi">👑 Ты: ${pPts}/${crownState.targetPts}</span>`);
+      parts.push(`<span>Лидер бот: ${bPts}/${crownState.targetPts}</span>`);
+    }
+    if (activeMutator !== 'none' && MUTATORS[activeMutator]) {
+      parts.push(`<span>${MUTATORS[activeMutator].icon} ${MUTATORS[activeMutator].label}</span>`);
+    }
+    if (activeContract && !activeContract.done) {
+      parts.push(`<span class="mh-ct">📜 ${activeContract.label}: ${Math.floor(activeContract.cur)}/${activeContract.target}</span>`);
+    } else if (activeContract && activeContract.done) {
+      parts.push(`<span class="mh-ct">📜 Контракт ✓</span>`);
+    }
+    const html = parts.join('<span style="opacity:.35"> · </span>');
+    if (!html) {
+      if (_lastModeHudKey !== 'off') { _lastModeHudKey = 'off'; mh.classList.remove('vis'); }
+      return;
+    }
+    if (html !== _lastModeHudKey) {
+      _lastModeHudKey = html;
+      mh.innerHTML = html;
+      mh.classList.add('vis');
+    }
+  }
   function refreshHUD() {
     if (!slots) return;
     slotBtns.forEach((b, i) => {
@@ -3960,6 +4163,10 @@
     if (w.kind === 'proj') t += `<br>дальность ${w.range}` + (w.ammo ? ` · патроны ${ammoMap[sel] || 0}` : ' · без патронов');
     if (activeGameMode === 'boss') {
       t += `<br>Убито: ${kills}`;
+    } else if (activeGameMode === 'survival') {
+      t += `<br>Волна: ${survivalState.wave}/${survivalState.maxWaves} · Убито: ${kills}`;
+    } else if (activeGameMode === 'crown') {
+      t += `<br>Корона: ${Math.floor(crownState.playerPts)}/${crownState.targetPts} · Убито: ${kills}`;
     } else {
       const aliveE = countAliveEnemies();
       t += `<br>Врагов: ${aliveE}/${matchTotalEnemies || aliveE} · Убито: ${kills}`;
@@ -3969,6 +4176,7 @@
     $('aimBtn').classList.toggle('vis', w.kind === 'proj');
     $('aimBtn').classList.toggle('on', aimOn);
     renderTeamHud();
+    renderModeHud();
   }
   let lastChips = '', lastHp = -1, lastImm = null, _lastSpSec = -1, _lastSpCd = null, _lastBossVis = null, _lastBossHp = -1;
   let _lastHurtOp = -1, _lastBuffKey = '', _lastBuffOp = -1, _lastAtkCd = null;
@@ -4038,11 +4246,17 @@
     matchFinished = false;
     lastHp = -1; lastImm = null; lastChips = '';
     _lastSpSec = -1; _lastSpCd = null; _lastBossVis = null; _lastBossHp = -1;
-    _lastHurtOp = -1; _lastBuffKey = ''; _lastBuffOp = -1; _lastAtkCd = null; _lastTeamHudKey = '';
+    _lastHurtOp = -1; _lastBuffKey = ''; _lastBuffOp = -1; _lastAtkCd = null; _lastTeamHudKey = ''; _lastModeHudKey = '';
+    eventBannerT = 0;
+    survivalState = { wave: 1, maxWaves: 5, breakT: 0 };
+    crownState = { playerPts: 0, targetPts: 45, coinTick: 0 };
+    airdropState = { active: false, state: 'idle', x: 0, z: 0, t: 0, maxT: 4.0, nextT: activeMutator === 'loot' ? 12 : 20 };
+    activeContract = rollContract();
     rings.length = muzzleFlashes.length = ambParticles.length = 0;
-    player.x = spawn[0]; player.z = spawn[1]; player.heading = 0; player.speed = 0; player.fwdSpd = 0; player.strafeSpd = 0; player.bob = 0; player.pitch = 0; player.roll = 0; player.twist = 0; player.swing = null; player.team = 0;
+    player.x = spawn[0]; player.z = spawn[1]; player.heading = 0; player.speed = 0; player.fwdSpd = 0; player.strafeSpd = 0; player.bob = 0; player.pitch = 0; player.roll = 0; player.twist = 0; player.swing = null; player.team = 0; player.crownHolder = false;
     MAXHP = darkMode ? 3 : (CHR().hp || 100); player.hp = MAXHP; sinceHit = 0;
     if ($('streakBanner')) $('streakBanner').classList.remove('show');
+    if ($('eventBanner')) $('eventBanner').classList.remove('show');
     if ($('hurt')) $('hurt').style.opacity = 0;
     if ($('buffVig')) $('buffVig').style.opacity = 0;
     for (let i = 0; i < 24; i++) {
@@ -4058,6 +4272,8 @@
       });
     }
     updateCam(true); refreshHUD(); updateBars();
+    if (activeGameMode === 'crown') showEventBanner('👑 Схвати золотую корону в центре карты!', 'rgba(255, 209, 102, .9)');
+    else if (activeGameMode === 'survival') showEventBanner('🌊 Волна 1 из 5 — Приготовься!', 'rgba(123, 223, 242, .9)');
   }
 
   // ================= ЭФФЕКТЫ И БОЕВАЯ ЛОГИКА =================
@@ -4166,19 +4382,36 @@
     if (matchFinished || state !== 'play') return;
     matchFinished = true;
     state = 'dead'; clearAllInputs(); sfx.win();
-    renderTeamHud();
-    const baseBonus = activeGameMode === 'teams' ? 60 : (activeGameMode === 'onevsall' ? 75 : 50);
+    renderTeamHud(); renderModeHud();
+    const baseBonus = activeGameMode === 'survival' ? 85 : activeGameMode === 'crown' ? 70 : activeGameMode === 'teams' ? 60 : (activeGameMode === 'onevsall' ? 75 : 50);
     const c = Math.round(baseBonus * (CHR().coinm || 1));
-    save.coins += c; runCoins += c; persist();
-    const sub = activeGameMode === 'teams'
-      ? 'Твоя команда (Синие) победила!'
-      : (activeGameMode === 'onevsall' ? 'Ты одолел всех противников!' : 'Все враги на карте повержены!');
-    $('deadEmoji').textContent = '🏆'; $('deadTitle').textContent = 'Победа!';
+    save.coins += c; runCoins += c;
+    if (activeGameMode === 'survival') save.bestWave = Math.max(save.bestWave || 1, survivalState.wave);
+    persist();
+    const sub = activeGameMode === 'survival'
+      ? `Все ${survivalState.maxWaves} волн Орды отбиты!`
+      : activeGameMode === 'crown'
+        ? `Корона удержана на ${crownState.targetPts} очках!`
+        : activeGameMode === 'teams'
+          ? 'Твоя команда (Синие) победила!'
+          : (activeGameMode === 'onevsall' ? 'Ты одолел всех противников!' : 'Все враги на карте повержены!');
+    $('deadEmoji').textContent = activeGameMode === 'crown' ? '👑' : '🏆';
+    $('deadTitle').textContent = 'Победа!';
     $('deadStats').innerHTML = `${sub}<br>Убито тобой: <b>${kills}</b><br>Награда: <b>+${c} 🪙</b>`;
     setTimeout(() => { if (state === 'dead' && showScreenFn) showScreenFn('sDead'); }, 650);
   }
+  function dieCrownLose(botSkinId) {
+    if (matchFinished || state !== 'play') return;
+    matchFinished = true;
+    state = 'dead'; clearAllInputs(); sfx.die();
+    renderModeHud();
+    const bName = skinById(botSkinId).name;
+    $('deadEmoji').textContent = '👑'; $('deadTitle').textContent = 'Корона потеряна';
+    $('deadStats').innerHTML = `Соперник <b>${bName}</b> набрал ${crownState.targetPts} очков!<br>Убито тобой: <b>${kills}</b><br>Монет за забег: <b>${runCoins} 🪙</b>`;
+    setTimeout(() => { if (state === 'dead' && showScreenFn) showScreenFn('sDead'); }, 600);
+  }
   function checkEliminationVictory() {
-    if (matchFinished || state !== 'play' || darkMode || activeGameMode === 'boss' || boss) return;
+    if (matchFinished || state !== 'play' || darkMode || activeGameMode === 'boss' || activeGameMode === 'crown' || activeGameMode === 'survival' || boss) return;
     if (countAliveEnemies() === 0) winMatch();
   }
 
@@ -4190,10 +4423,10 @@
     if (!darkMode) d = Math.max(1, Math.round(d * (CHR().armor || 1)));
     sinceHit = 0; player.hp -= d; hurtT = 0.25; addShake(0.65); sfx.hurt(); vibrate(90);
     addText(player.x, 2.3, player.z, '-' + d, '#ff6b6b');
-    if (player.hp <= 0) { player.hp = 0; die(); }
+    if (player.hp <= 0) { player.hp = 0; player.crownHolder = false; die(); }
   }
 
-  function damageBot(b, dmg, kx, kz, isFromPlayer = true, attackerBot = null) {
+  function damageBot(b, dmg, kx, kz, isFromPlayer = true, attackerBot = null, isMeleeHit = false) {
     if (!b || b.dead) return;
     if (isFromPlayer && b.team === 0) return;
     if (!isFromPlayer && attackerBot && attackerBot !== b && attackerBot.team !== undefined && b.team === attackerBot.team && !(attackerBot.hyp > 0)) return;
@@ -4207,6 +4440,7 @@
     const bSk = b.boss ? null : skinById(b.skinId);
     if (bSk && bSk.armor && !darkMode) dmg *= bSk.armor;
     let isCrit = false;
+    const vampFrac = activeMutator === 'vamp' ? 0.25 : 0;
     if (isFromPlayer) {
       dmg *= dmgMul();
       if (Math.random() < (CHR().crit || 0)) { dmg *= 2; isCrit = true; addText(b.x, 2.4, b.z, 'КРИТ!', '#ff9f43'); }
@@ -4215,21 +4449,24 @@
       sfx.hit(isHeavy, isCrit);
       triggerHitMarker(isCrit);
       addShake(isCrit ? 0.42 : (isHeavy ? 0.34 : 0.18));
-      if (!b.boss) moveEnt(b, kx * 0.65 * (CHR().knock || 1), kz * 0.65 * (CHR().knock || 1), 0.55);
-      if (CHR().vamp && !darkMode) player.hp = Math.min(MAXHP, player.hp + dmg * CHR().vamp);
+      if (!b.boss) moveEnt(b, kx * 0.65 * (CHR().knock || 1), kz * 0.65 * (CHR().knock || 1), PLAYER_R);
+      const totalVamp = Math.max(CHR().vamp || 0, vampFrac);
+      if (totalVamp > 0 && !darkMode) player.hp = Math.min(MAXHP, player.hp + dmg * totalVamp);
+      if (isMeleeHit) progContract('melee_dmg', dmg);
     } else {
       if (attackerBot && !attackerBot.boss) {
         const bvbMult = activeGameMode === 'teams' ? 0.42 : BOT_VS_BOT_DMG_MULT;
         dmg *= bvbMult;
         const aSk = skinById(attackerBot.skinId);
         if (aSk.crit && Math.random() < aSk.crit) { dmg *= 1.85; isCrit = true; }
-        if (aSk.vamp && !darkMode) attackerBot.hp = Math.min(attackerBot.max, attackerBot.hp + dmg * aSk.vamp);
+        const aVamp = Math.max(aSk.vamp || 0, vampFrac);
+        if (aVamp > 0 && !darkMode) attackerBot.hp = Math.min(attackerBot.max, attackerBot.hp + dmg * aVamp);
       }
       const aKnock = (attackerBot && !attackerBot.boss) ? (skinById(attackerBot.skinId).knock || 1) : 1;
       b.lastAttacker = attackerBot || player;
       b.alertT = Math.max(b.alertT || 0, 7.0);
       if (attackerBot) { b.lastPx = attackerBot.x; b.lastPz = attackerBot.z; }
-      if (!b.boss) moveEnt(b, kx * 0.35 * aKnock, kz * 0.35 * aKnock, 0.55);
+      if (!b.boss) moveEnt(b, kx * 0.35 * aKnock, kz * 0.35 * aKnock, PLAYER_R);
       const nearP = Math.hypot(b.x - player.x, b.z - player.z) < 16;
       if (nearP) sfx.hit(false, isCrit);
     }
@@ -4243,11 +4480,17 @@
     }
     if (b.hp <= 0) {
       b.dead = true; b.respawn = 9999; b.wind = 0; b.dashT = 0;
+      if (b.crownHolder) {
+        b.crownHolder = false;
+        pickups.push({ type: 'crown', x: b.x, z: b.z, perm: false, taken: false, respawn: 0 });
+        showEventBanner('👑 Корона выбита! Хватайте её!', 'rgba(255, 209, 102, .9)');
+      }
       if (b.weapon && Math.random() < 0.75) {
         pickups.push({ type: b.weapon, x: b.x, z: b.z, perm: false, taken: false, respawn: 0 });
       }
       if (isFromPlayer) {
         kills++; sfx.kill();
+        progContract('kills', 1);
         killStreak = streakT > 0 ? killStreak + 1 : 1;
         streakT = 2.6;
         if (killStreak >= 2) showStreakBanner(killStreak);
@@ -4273,20 +4516,24 @@
     }
     c.hp -= dmg; c.flash = 0.12;
     addSparks(c.x, 0.7, c.z, '#ffd166', isPlayer ? 4 : 2);
-    if (c.hp <= 0) breakChest(c);
+    if (c.hp <= 0) {
+      if (isPlayer) progContract('chests', 1);
+      breakChest(c);
+    }
   }
   function rollLoot() {
     const r = Math.random();
     if (r < 0.22) return 'coin';
-    if (r < 0.32) return 'ammo';
+    if (r < 0.32) return activeMutator === 'melee' ? 'heal' : 'ammo';
     if (r < 0.44) return 'heal';
     if (r < 0.52) return 'energy';
     if (r < 0.60) return 'rage';
     if (r < 0.66) return 'shield';
     if (r < 0.72) return 'magnet';
     if (r < 0.77) return 'gem';
-    const un = WKEYS.filter(k => !slots.includes(k));
-    return un.length ? un[(Math.random() * un.length) | 0] : WKEYS[(Math.random() * WKEYS.length) | 0];
+    const wPool = activeMutator === 'melee' ? BOT_MELEE_POOL : WKEYS;
+    const un = wPool.filter(k => !slots.includes(k));
+    return un.length ? un[(Math.random() * un.length) | 0] : wPool[(Math.random() * wPool.length) | 0];
   }
   function breakChest(c) {
     const ci = chests.indexOf(c);
@@ -4402,10 +4649,10 @@
     else if (id === 'disc') { speedT = 3; shieldT = 2; ring(px, pz, 2, '255,230,90'); }
     else if (id === 'penta') { turrets = turrets.filter(t => t.team !== 0); turrets.push({ x: px + hx * 1.6, z: pz + hz * 1.6, t: 8, cd: 0, h: player.heading, team: 0, owner: null }); }
     else if (id === 'shadow') {
-      for (let d = 7; d >= 1; d -= 1) { const nx = px + hx * d, nz = pz + hz * d; if (!hitsSolid(nx, nz, 0.55) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) { addSparks(px, 0.6, pz, '#8a6cff', 10, 5); player.x = nx; player.z = nz; explode(nx, nz, 2.5, 30); break; } }
+      for (let d = 7; d >= 1; d -= 1) { const nx = px + hx * d, nz = pz + hz * d; if (!hitsSolid(nx, nz, PLAYER_R) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) { addSparks(px, 0.6, pz, '#8a6cff', 10, 5); player.x = nx; player.z = nz; explode(nx, nz, 2.5, 30); break; } }
     }
     else if (id === 'king') { ring(px, pz, 9, '255,210,80'); near(9).forEach(b => { damageBot(b, 30, 0, 0); if (!b.boss) b.hyp = 3; }); addCoins(20, px, pz); }
-    spT = S.cd; sfx.special(); addShake(0.32); fovKick = Math.max(fovKick, 0.25); player.swing = { t: 0, dur: 0.22, key: sel || 'fist', dir: 1 };
+    spT = S.cd * (activeMutator === 'turbo' ? 0.72 : 1); sfx.special(); addShake(0.32); fovKick = Math.max(fovKick, 0.25); player.swing = { t: 0, dur: 0.22, key: sel || 'fist', dir: 1 };
   }
 
   function triggerBotSpecial(b, tgt, dx, dz, d, los, diffCfg) {
@@ -4536,7 +4783,7 @@
     } else if (id === 'shadow') {
       for (let distTry = 5.5; distTry >= 1.5; distTry -= 1) {
         const nx = bx + hx * distTry, nz = bz + hz * distTry;
-        if (!hitsSolid(nx, nz, 0.55) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) {
+        if (!hitsSolid(nx, nz, PLAYER_R) && Math.abs(nx) < ARENA - 1 && Math.abs(nz) < ARENA - 1) {
           addSparks(bx, 0.6, bz, '#8a6cff', 10, 5);
           b.x = nx; b.z = nz;
           explodeTeam(nx, nz, 2.3, Math.round(22 * dmgScale), b.team, b);
@@ -4566,7 +4813,7 @@
     for (let i = zones.length - 1; i >= 0; i--) { zones[i].t -= dt; if (zones[i].t <= 0) zones.splice(i, 1); }
     for (let i = beams.length - 1; i >= 0; i--) { beams[i].t -= dt; if (beams[i].t <= 0) beams.splice(i, 1); }
     if (dashT > 0) {
-      dashT -= dt; moveEnt(player, dashDir[0] * 26 * dt, dashDir[1] * 26 * dt, 0.55);
+      dashT -= dt; moveEnt(player, dashDir[0] * 26 * dt, dashDir[1] * 26 * dt, PLAYER_R);
       for (const b of bots) { if (b.dead || b.team === 0 || dashHit.includes(b) || Math.hypot(b.x - player.x, b.z - player.z) > 1.8 + (b.boss ? 1 : 0)) continue; dashHit.push(b); damageBot(b, 40, dashDir[0], dashDir[1]); if (!b.boss) b.stun = 1.5; }
     }
     for (let i = turrets.length - 1; i >= 0; i--) {
@@ -4688,7 +4935,7 @@
         addShake(0.2);
       }
       player.swing = { t: 0, dur, key: wKey, dir: swingDir };
-      for (const b of bots) if (!b.dead && b.team !== 0 && inArc(b.x, b.z, w, b.boss ? 1.4 : 0)) damageBot(b, w.dmg * (CHR().mel || 1), fx_, fz_);
+      for (const b of bots) if (!b.dead && b.team !== 0 && inArc(b.x, b.z, w, b.boss ? 1.4 : 0)) damageBot(b, w.dmg * (CHR().mel || 1), fx_, fz_, true, null, true);
       for (const c of chests.slice()) if (inArc(c.x, c.z, w)) damageChest(c, w.dmg * (CHR().mel || 1));
       if (onlineEnabled && onlineConnected) {
         remotePlayers.forEach((rp) => {
@@ -4710,7 +4957,7 @@
         b.lastPx = player.x; b.lastPz = player.z;
       }
     }
-    atkCd = w.cd;
+    atkCd = w.cd * (activeMutator === 'turbo' ? 0.72 : 1);
   }
 
   function updateBullets(dt) {
@@ -4791,6 +5038,10 @@
       streakT -= dt;
       if (streakT <= 0 && $('streakBanner')) $('streakBanner').classList.remove('show');
     }
+    if (eventBannerT > 0) {
+      eventBannerT -= dt;
+      if (eventBannerT <= 0 && $('eventBanner')) $('eventBanner').classList.remove('show');
+    }
     fpSwayX *= Math.exp(-12 * dt);
     fpSwayY *= Math.exp(-12 * dt);
     const atkOnCd = atkCd > 0;
@@ -4803,11 +5054,11 @@
     updateSpecials(dt);
     if (hurtT > 0) hurtT -= dt;
     sinceHit += dt;
-    if (CHR().regen && !darkMode && sinceHit > 4 && player.hp < MAXHP) player.hp = Math.min(MAXHP, player.hp + CHR().regen * dt);
+    if (CHR().regen && !darkMode && activeMutator !== 'vamp' && sinceHit > 4 && player.hp < MAXHP) player.hp = Math.min(MAXHP, player.hp + CHR().regen * dt);
 
     if (dashDodgeT > 0) {
       dashDodgeT = Math.max(0, dashDodgeT - dt);
-      moveEnt(player, dashDodgeDir[0] * 18.5 * dt, dashDodgeDir[1] * 18.5 * dt, 0.55);
+      moveEnt(player, dashDodgeDir[0] * 18.5 * dt, dashDodgeDir[1] * 18.5 * dt, PLAYER_R);
       if (Math.random() < 0.75) addSparks(player.x, 0.35, player.z, '#7bdff2', 1, 2);
     }
 
@@ -4838,8 +5089,9 @@
     } else if (viewRot) { const rx = ix * cY + iz * sY, rz = -ix * sY + iz * cY; ix = rx; iz = rz; }
     const len = Math.hypot(ix, iz), m = Math.min(1, len);
     if (m > 0.05) {
-      const dx = ix / len, dz = iz / len, sp = (speedT > 0 ? 10.5 : 7) * (CHR().spd || 1) * m;
-      moveEnt(player, dx * sp * dt, dz * sp * dt, 0.55);
+      const spdBuff = (activeMutator === 'turbo' ? 1.3 : 1.0) * (player.crownHolder ? 1.15 : 1.0);
+      const dx = ix / len, dz = iz / len, sp = (speedT > 0 ? 10.5 : 7) * (CHR().spd || 1) * spdBuff * m;
+      moveEnt(player, dx * sp * dt, dz * sp * dt, PLAYER_R);
       let diff = Math.atan2(dx, dz) - player.heading;
       while (diff > PI) diff -= TAU;
       while (diff < -PI) diff += TAU;
@@ -4916,6 +5168,13 @@
         case 'exit': winDark(); break;
         case 'energy': speedT = 8; sfx.pick('energy'); addText(p.x, 1.8, p.z, 'УСКОРЕНИЕ!', '#7bdff2'); break;
         case 'rage': rageT = 10; sfx.pick('rage'); addText(p.x, 1.8, p.z, 'ЯРОСТЬ x2 урон!', '#ff9f43'); break;
+        case 'crown':
+          player.crownHolder = true;
+          for (let bi = 0; bi < bots.length; bi++) bots[bi].crownHolder = false;
+          sfx.special(); addRing(p.x, p.z, 2.6, '255,209,102', 0.4);
+          addText(p.x, 2.0, p.z, '👑 КОРОНА ТВОЯ!', '#ffd166');
+          showEventBanner('👑 Ты взял корону! Удерживай её до 45 очков!', 'rgba(255, 209, 102, .9)');
+          break;
         default:
           giveWeapon(p.type); sfx.pick('weapon');
           addText(p.x, 1.8, p.z, WEAPONS[p.type].name + '!', '#7bdff2');
@@ -5021,13 +5280,13 @@
       if (b.hyp > 0) {
         b.hyp -= dt; b.dashT = 0; let t = null, bd = 14;
         for (const o of bots) { if (o === b || o.dead) continue; const dd = Math.hypot(o.x - b.x, o.z - b.z); if (dd < bd) { bd = dd; t = o; } }
-        if (t) { b.heading = Math.atan2(t.x - b.x, t.z - b.z); if (bd > 1.3) moveEnt(b, (t.x - b.x) / bd * 2.8 * dt, (t.z - b.z) / bd * 2.8 * dt, 0.55); else if (b.atkCd <= 0) { b.atkCd = 0.8; damageBot(t, 18, 0, 0, false, b); } }
+        if (t) { b.heading = Math.atan2(t.x - b.x, t.z - b.z); if (bd > 1.3) moveEnt(b, (t.x - b.x) / bd * 2.8 * dt, (t.z - b.z) / bd * 2.8 * dt, PLAYER_R); else if (b.atkCd <= 0) { b.atkCd = 0.8; damageBot(t, 18, 0, 0, false, b); } }
         continue;
       }
 
       if (b.dashT > 0) {
         b.dashT -= dt;
-        moveEnt(b, b.dashDir[0] * 22 * dt, b.dashDir[1] * 22 * dt, 0.55);
+        moveEnt(b, b.dashDir[0] * 22 * dt, b.dashDir[1] * 22 * dt, PLAYER_R);
         b.heading = Math.atan2(b.dashDir[0], b.dashDir[1]);
         if (b.team !== 0 && spawnGraceT <= 0 && !b.dashHit.includes(player) && Math.hypot(player.x - b.x, player.z - b.z) < 1.65) {
           b.dashHit.push(player);
@@ -5067,10 +5326,10 @@
       if (b.rageBot > 0) b.rageBot -= dt;
       if (b.fastBot > 0) b.fastBot -= dt;
 
-      const skSpdMul = bSk.spd || 1.0;
+      const skSpdMul = (bSk.spd || 1.0) * (activeMutator === 'turbo' ? 1.25 : 1.0) * (b.crownHolder ? 1.15 : 1.0);
       const maxAllowedSpd = (b.fastBot > 0
         ? (botDiffCfg.id === 'pro' ? maxBotSpd * 1.07 : Math.min(6.92, maxBotSpd * 1.12))
-        : maxBotSpd) * clamp(skSpdMul, 0.88, 1.24);
+        : maxBotSpd) * clamp(skSpdMul, 0.88, 1.38);
 
       const wObj = b.weapon ? WEAPONS[b.weapon] : null;
       const isRanged = !!(wObj && wObj.kind === 'proj');
@@ -5093,7 +5352,7 @@
         const rawPz = dx / d * b.dodgeDir * 0.85 + (dz / d) * fwdBias;
         const pLen = Math.hypot(rawPx, rawPz) || 1;
         const dSpd = Math.min(maxAllowedSpd, 5.8 * (botDiffCfg.spdMult || 1));
-        moveEnt(b, (rawPx / pLen) * dSpd * dt, (rawPz / pLen) * dSpd * dt, 0.55);
+        moveEnt(b, (rawPx / pLen) * dSpd * dt, (rawPz / pLen) * dSpd * dt, PLAYER_R);
         botMovedThisTick = true;
       } else if (b.dodgeCd <= 0 && b.wind <= 0 && d < 13) {
         let dodged = false;
@@ -5152,11 +5411,11 @@
           const a = baseAng + probes[p];
           const px1 = b.x + Math.sin(a) * 0.85, pz1 = b.z + Math.cos(a) * 0.85;
           const px2 = b.x + Math.sin(a) * 1.6, pz2 = b.z + Math.cos(a) * 1.6;
-          if (!hitsSolid(px1, pz1, 0.5) && !hitsSolid(px2, pz2, 0.44)) { bestAng = a; break; }
+          if (!hitsSolid(px1, pz1, 0.40) && !hitsSolid(px2, pz2, 0.36)) { bestAng = a; break; }
         }
         const moveSpd = Math.min(maxAllowedSpd, spd);
         const ox = b.x, oz = b.z;
-        moveEnt(b, Math.sin(bestAng) * moveSpd * dt, Math.cos(bestAng) * moveSpd * dt, 0.55);
+        moveEnt(b, Math.sin(bestAng) * moveSpd * dt, Math.cos(bestAng) * moveSpd * dt, PLAYER_R);
         botMovedThisTick = true;
         if (Math.hypot(b.x - ox, b.z - oz) < moveSpd * dt * 0.25) {
           b.stuckT = (b.stuckT || 0) + dt;
@@ -5165,13 +5424,13 @@
         return bestAng;
       };
 
-      // Вспомогательная навигация по сетке к ящикам и выпавшему оружию
+      // Вспомогательная навигация по сетке к ящикам, аирдропу и выпавшему оружию
       const moveToWorldPoint = (wx, wz, spd, directIfClose = false) => {
         const distToGoal = Math.hypot(wx - b.x, wz - b.z);
         if (directIfClose && distToGoal < 3.0 && hasLosBetween(b.x, b.z, wx, wz)) {
           const ang = Math.atan2(wx - b.x, wz - b.z);
           const moveSpd = Math.min(maxAllowedSpd, spd);
-          moveEnt(b, Math.sin(ang) * moveSpd * dt, Math.cos(ang) * moveSpd * dt, 0.55);
+          moveEnt(b, Math.sin(ang) * moveSpd * dt, Math.cos(ang) * moveSpd * dt, PLAYER_R);
           botMovedThisTick = true;
           return ang;
         }
@@ -5202,18 +5461,31 @@
         return steerMove(wx, wz, spd);
       };
 
-      // Приоритет 1: Боты подбирают ТОЛЬКО ближнее оружие (огнестрелы из ящиков не отбирают!) и полезные бафы
+      // Приоритет 0: Золотой аирдроп, если он уже приземлился неподалёку
+      if (airdropState.active && airdropState.state === 'landed') {
+        const adDist = Math.hypot(airdropState.x - b.x, airdropState.z - b.z);
+        if (adDist < 14.0 && d > 2.4) {
+          const ang = moveToWorldPoint(airdropState.x, airdropState.z, maxAllowedSpd, true);
+          let diff = ang - b.heading; while (diff > PI) diff -= TAU; while (diff < -PI) diff += TAU;
+          b.heading += diff * Math.min(1, 11 * dt);
+          continue;
+        }
+      }
+
+      // Приоритет 1: Боты подбирают корону, ближнее оружие и бафы
       let lootTgt = null, lootBest = !b.weapon ? 20.0 : 4.8;
       for (let i = 0; i < pickups.length; i++) {
         const p = pickups[i];
         if (p.taken) continue;
+        const isCrown = p.type === 'crown';
         const wPick = WEAPONS[p.type];
         const isWeaponPick = !!(wPick && wPick.kind === 'melee');
         const isBuffPick = p.type === 'heal' || p.type === 'rage' || p.type === 'energy';
-        if (!isWeaponPick && !isBuffPick) continue;
+        if (!isCrown && !isWeaponPick && !isBuffPick) continue;
         if (p.type === 'heal' && b.hp >= b.max * 0.72) continue;
         if (isWeaponPick && b.weapon) continue;
         let pd = Math.hypot(p.x - b.x, p.z - b.z);
+        if (isCrown && pd < 30) { lootTgt = p; break; }
         if (isWeaponPick) {
           for (let oi = 0; oi < bots.length; oi++) {
             const o = bots[oi];
@@ -5225,13 +5497,19 @@
         if (pd < lootBest) { lootBest = pd; lootTgt = p; }
       }
       const tgtArmed = tgt === player ? !!sel : !!tgt.weapon;
-      if (lootTgt && ((!b.weapon && (WEAPONS[lootTgt.type] ? (d > 1.35 || lootBest < 4.5) : d > 2.2)) || (b.weapon && (!los || d > 7.5)))) {
+      if (lootTgt && (lootTgt.type === 'crown' || (!b.weapon && (WEAPONS[lootTgt.type] ? (d > 1.35 || lootBest < 4.5) : d > 2.2)) || (b.weapon && (!los || d > 7.5)))) {
         if (b.wind > 0) b.wind = 0;
-        const ang = moveToWorldPoint(lootTgt.x, lootTgt.z, Math.min(maxAllowedSpd, 4.9 * (botDiffCfg.spdMult || 1) * clamp(skSpdMul, 0.88, 1.24)), true);
+        const ang = moveToWorldPoint(lootTgt.x, lootTgt.z, Math.min(maxAllowedSpd, 4.9 * (botDiffCfg.spdMult || 1) * clamp(skSpdMul, 0.88, 1.35)), true);
         let diff = ang - b.heading; while (diff > PI) diff -= TAU; while (diff < -PI) diff += TAU;
         b.heading += diff * Math.min(1, 11 * dt);
         if (Math.hypot(lootTgt.x - b.x, lootTgt.z - b.z) < 1.38) {
-          if (WEAPONS[lootTgt.type] && WEAPONS[lootTgt.type].kind === 'melee') {
+          if (lootTgt.type === 'crown') {
+            player.crownHolder = false;
+            for (let bi2 = 0; bi2 < bots.length; bi2++) bots[bi2].crownHolder = false;
+            b.crownHolder = true;
+            addRing(b.x, b.z, 2.4, '255,209,102', 0.4);
+            showEventBanner(`👑 ${skinById(b.skinId).name} захватил корону!`, 'rgba(255, 110, 90, .9)');
+          } else if (WEAPONS[lootTgt.type] && WEAPONS[lootTgt.type].kind === 'melee') {
             b.weapon = lootTgt.type;
             b.ammo = 0;
             b.chestTgt = null;
@@ -5421,7 +5699,7 @@
         const wdx = wt.x - b.x, wdz = wt.z - b.z, wd = Math.hypot(wdx, wdz) || 0.001;
         if (!botMovedThisTick && wasWinding && !isRanged && wd > 0.95) {
           const lungeSpd = Math.min(maxAllowedSpd, 6.2 * (botDiffCfg.spdMult || 1));
-          moveEnt(b, (wdx / wd) * lungeSpd * dt, (wdz / wd) * lungeSpd * dt, 0.55);
+          moveEnt(b, (wdx / wd) * lungeSpd * dt, (wdz / wd) * lungeSpd * dt, PLAYER_R);
         }
         const reach = (wObj && wObj.kind === 'melee' ? Math.max(2.35, wObj.range * 0.98 + 0.45) : 2.15) * (bSk.reach || 1);
         if (b.wind <= 0 && !isRanged) {
@@ -5430,7 +5708,10 @@
             const rawDmg = (wObj ? Math.min(15, wObj.dmg * 0.42) : 8) * (bSk.mel || 1) * (bSk.all || 1);
             const hitDmg = Math.max(4, Math.round(rawDmg * (b.rageBot > 0 ? 1.3 : 1) * (b.pendingDmgMult || botDiffCfg.dmgMult || 1)));
             if (wt === player) {
-              if (spawnGraceT <= 0 && b.team !== 0) hurtPlayer(hitDmg);
+              if (spawnGraceT <= 0 && b.team !== 0) {
+                hurtPlayer(hitDmg);
+                if (activeMutator === 'vamp' && !darkMode) b.hp = Math.min(b.max, b.hp + hitDmg * 0.25);
+              }
             } else {
               damageBot(wt, hitDmg, wdx / wd, wdz / wd, false, b);
             }
@@ -5441,7 +5722,7 @@
     }
 
     // Физическое разведение ботов, чтобы союзники и противники никогда не слипались в кучу
-    const MIN_BOT_SEP = 1.32;
+    const MIN_BOT_SEP = 1.04;
     for (let i = 0; i < bots.length; i++) {
       const a = bots[i];
       if (a.dead || a.boss) continue;
@@ -5457,8 +5738,8 @@
           }
           const push = (MIN_BOT_SEP - dist) * 0.48;
           const nx = (dx / dist) * push, nz = (dz / dist) * push;
-          moveEnt(a, nx, nz, 0.55);
-          moveEnt(b, -nx, -nz, 0.55);
+          moveEnt(a, nx, nz, PLAYER_R);
+          moveEnt(b, -nx, -nz, PLAYER_R);
         }
       }
     }
@@ -5573,9 +5854,147 @@
       rp.moveRoll = (rp.moveRoll || 0) + (clamp(rRightV / 7, -1, 1) * 0.2 - (rp.moveRoll || 0)) * Math.min(1, 12 * dt);
     });
 
+    // Динамические события матча: Золотой Аирдроп, Волны Орды и Охота за короной
+    if (!darkMode && activeGameMode !== 'boss' && !matchFinished && state === 'play') {
+      // 1) Аирдроп с неба
+      if (!airdropState.active) {
+        airdropState.nextT -= dt;
+        if (airdropState.nextT <= 0) {
+          const spots = collectFreeSpawnCells(2.5);
+          if (spots.length) {
+            const pick = spots[(Math.random() * spots.length) | 0];
+            airdropState.active = true;
+            airdropState.state = 'warn';
+            airdropState.x = pick[0];
+            airdropState.z = pick[1];
+            airdropState.t = 4.0;
+            airdropState.maxT = 4.0;
+            showEventBanner('📦 Золотой аирдроп прибудет через 4 сек!', 'rgba(123, 223, 242, .9)');
+          } else {
+            airdropState.nextT = 10;
+          }
+        }
+      } else if (airdropState.state === 'warn') {
+        airdropState.t -= dt;
+        if (airdropState.t <= 0) {
+          airdropState.state = 'landed';
+          sfx.special();
+          addRing(airdropState.x, airdropState.z, 3.0, '255,209,102', 0.45);
+          addSparks(airdropState.x, 0.7, airdropState.z, '#ffd166', 14, 6);
+          showEventBanner('🎁 Золотой груз на арене! Хватайте!', 'rgba(255, 209, 102, .9)');
+        }
+      } else if (airdropState.state === 'landed') {
+        let opener = null;
+        if (Math.hypot(player.x - airdropState.x, player.z - airdropState.z) < 1.55) {
+          opener = player;
+        } else {
+          for (let bi = 0; bi < bots.length; bi++) {
+            const b = bots[bi];
+            if (!b.dead && !b.boss && Math.hypot(b.x - airdropState.x, b.z - airdropState.z) < 1.55) {
+              opener = b; break;
+            }
+          }
+        }
+        if (opener) {
+          const ax = airdropState.x, az = airdropState.z;
+          airdropState.active = false;
+          airdropState.state = 'idle';
+          airdropState.nextT = activeMutator === 'loot' ? 14 : 24;
+          addRing(ax, az, 2.8, '255,209,102', 0.35);
+          addSparks(ax, 0.7, az, '#ffd166', 16, 6.5);
+          if (opener === player) {
+            player.hp = Math.min(MAXHP, player.hp + 45);
+            shieldT = Math.max(shieldT, 6);
+            rageT = Math.max(rageT, 7);
+            addCoins(25, ax, az);
+            const dropPool = activeMutator === 'melee' ? BOT_MELEE_POOL : WKEYS;
+            const bonusW = dropPool[(Math.random() * dropPool.length) | 0];
+            giveWeapon(bonusW);
+            progContract('airdrop', 1);
+            showEventBanner(`🎁 Аирдроп взят! ${WEAPONS[bonusW].icon} ${WEAPONS[bonusW].name} + щит + ярость!`, 'rgba(255, 209, 102, .95)');
+            refreshHUD();
+          } else {
+            opener.hp = opener.max;
+            opener.shieldT = 4.5;
+            opener.rageBot = 7;
+            opener.weapon = BOT_MELEE_POOL[(Math.random() * BOT_MELEE_POOL.length) | 0];
+            addText(ax, 2.0, az, '🎁 ГРУЗ ПЕРЕХВАЧЕН', '#ff9f43');
+          }
+        }
+      }
+
+      // 2) Охота за короной
+      if (activeGameMode === 'crown') {
+        if (player.crownHolder) {
+          const prevFloor = Math.floor(crownState.playerPts);
+          crownState.playerPts += dt;
+          crownState.coinTick += dt;
+          if (crownState.coinTick >= 5.0) {
+            crownState.coinTick -= 5.0;
+            addCoins(2, player.x, player.z);
+          }
+          if (Math.floor(crownState.playerPts) !== prevFloor) refreshHUD();
+          if (crownState.playerPts >= crownState.targetPts) winMatch();
+        } else {
+          for (let bi = 0; bi < bots.length; bi++) {
+            const b = bots[bi];
+            if (!b.dead && b.crownHolder) {
+              const prevFloor = Math.floor(b.crownPts || 0);
+              b.crownPts = (b.crownPts || 0) + dt;
+              if (Math.floor(b.crownPts) !== prevFloor) renderModeHud();
+              if (b.crownPts >= crownState.targetPts) { dieCrownLose(b.skinId); break; }
+            }
+          }
+        }
+      }
+
+      // 3) Волны Орды
+      if (activeGameMode === 'survival') {
+        if (survivalState.breakT > 0) {
+          survivalState.breakT -= dt;
+          if (survivalState.breakT <= 0) {
+            const wNum = survivalState.wave;
+            const cnt = 3 + wNum * 2;
+            const freeCells = collectFreeSpawnCells(8.5);
+            const spots = pickSpreadSpots(freeCells.length ? freeCells : collectFreeSpawnCells(4.0), cnt, [[player.x, player.z]], 3.2);
+            for (let k = 0; k < spots.length; k++) {
+              const b = makeBot(spots[k][0], spots[k][1], false, false, 1);
+              if (k === 0 && (wNum === 3 || wNum === 5)) {
+                b.max = Math.round(b.max * 1.9);
+                b.hp = b.max;
+                b.weapon = 'hammer';
+              } else if (activeMutator !== 'melee' && k === 1 && wNum >= 2) {
+                const rw = BOT_RANGED_POOL[(Math.random() * BOT_RANGED_POOL.length) | 0];
+                b.weapon = rw; b.ammo = 24;
+              }
+              bots.push(b);
+            }
+            matchTotalEnemies = countAliveEnemies();
+            showEventBanner(`🌊 Волна ${wNum} в бою! (${spots.length} врагов)`, 'rgba(255, 110, 90, .9)');
+            refreshHUD();
+          }
+        } else if (countAliveEnemies() === 0) {
+          if (survivalState.wave >= survivalState.maxWaves) {
+            winMatch();
+          } else {
+            const bonus = 15 * survivalState.wave;
+            addCoins(bonus, player.x, player.z);
+            player.hp = Math.min(MAXHP, player.hp + 35);
+            survivalState.wave++;
+            save.bestWave = Math.max(save.bestWave || 1, survivalState.wave);
+            persist();
+            survivalState.breakT = 2.8;
+            showEventBanner(`✅ Волна пройдена! +${bonus} 🪙 и лечение. Скоро волна ${survivalState.wave}...`, 'rgba(126, 242, 157, .9)');
+            refreshHUD();
+          }
+        }
+      }
+    }
+
     updateCenterAimAndFirstPersonCamera(dt);
     updateCam(false);
     updateBars();
+    renderModeHud();
 
     if (onlineEnabled && onlineConnected) {
       netSendAccum += dt;
@@ -6066,7 +6485,9 @@
       },
       bots,
       remotePlayers: _renderRemotes,
-      chests, pickups, turrets, bullets, eb, beams, zones, fx, rings, muzzleFlashes, sparks, ambParticles,
+      chests, pickups, turrets,
+      airdrop: airdropState.active ? airdropState : null,
+      bullets, eb, beams, zones, fx, rings, muzzleFlashes, sparks, ambParticles,
       ambCol: curMap.ambCol,
       texts, slots,
       ammoMap: _renderAmmoSnapshot,
@@ -6252,8 +6673,10 @@
   function renderGameModePicker() {
     const grid = $('gameModeGrid'), labelEl = $('gameModeActiveLabel'), descEl = $('gameModeDesc');
     const cntRow = $('botCountRow'), cntBtns = $('botCountBtns');
+    const mutBtns = $('mutatorBtns'), mutDesc = $('mutatorDesc');
     if (!grid) return;
     if (!GAME_MODES[save.gameMode]) save.gameMode = 'skirmish';
+    if (!MUTATORS[save.mutator]) save.mutator = 'none';
     const active = GAME_MODES[save.gameMode] || GAME_MODES.skirmish;
     if (labelEl) labelEl.textContent = `${active.icon} ${active.label}`;
     if (descEl) descEl.textContent = active.desc;
@@ -6275,7 +6698,7 @@
       grid.appendChild(b);
     });
     if (cntRow && cntBtns) {
-      cntRow.style.display = save.gameMode === 'teams' ? 'none' : 'flex';
+      cntRow.style.display = (save.gameMode === 'teams' || save.gameMode === 'survival') ? 'none' : 'flex';
       cntBtns.innerHTML = '';
       [6, 8, 10, 12].forEach((n) => {
         const b = document.createElement('button');
@@ -6289,6 +6712,24 @@
           renderGameModePicker();
         };
         cntBtns.appendChild(b);
+      });
+    }
+    if (mutBtns && mutDesc) {
+      mutBtns.innerHTML = '';
+      const activeMut = MUTATORS[save.mutator] || MUTATORS.none;
+      mutDesc.textContent = `${activeMut.icon} ${activeMut.label}: ${activeMut.desc}`;
+      Object.values(MUTATORS).forEach((mt) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cnt-btn' + (mt.id === save.mutator ? ' on' : '');
+        b.textContent = `${mt.icon} ${mt.label}`;
+        b.onclick = () => {
+          initAudio(); sfx.click();
+          save.mutator = mt.id;
+          persist();
+          renderGameModePicker();
+        };
+        mutBtns.appendChild(b);
       });
     }
   }

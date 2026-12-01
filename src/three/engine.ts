@@ -5,6 +5,7 @@ import {
   AnimState,
   FighterRig,
   animateFighterRig,
+  buildAirdropCrateGroup,
   buildChestGroup,
   buildDecoGroup,
   buildFighterRig,
@@ -69,6 +70,7 @@ export interface FrameStatePayload {
     roll: number;
     twist: number;
     swing: { t: number; dur: number; dir?: number } | null;
+    crownHolder?: boolean;
   };
   playerSkin: { id: string; color: [number, number, number]; hh: number };
   selWeapon: string | null;
@@ -122,6 +124,7 @@ export interface FrameStatePayload {
     dd?: [number, number];
     hyp?: number;
     stun?: number;
+    crownHolder?: boolean;
   }>;
   remotePlayers: Array<{
     id: string;
@@ -147,6 +150,7 @@ export interface FrameStatePayload {
   chests: Array<{ x: number; z: number; hp: number; max: number; flash: number }>;
   pickups: Array<{ type: string; x: number; z: number; taken: boolean }>;
   turrets: Array<{ x: number; z: number; h: number }>;
+  airdrop?: { active: boolean; state: 'warn' | 'landed'; x: number; z: number; t: number; maxT: number } | null;
   bullets: Array<{
     x: number;
     z: number;
@@ -299,6 +303,9 @@ export class ArenaThreeEngine {
     uTop: { value: THREE.Color };
     uBot: { value: THREE.Color };
     uHoriz: { value: THREE.Color };
+    uTime: { value: number };
+    uDark: { value: number };
+    uSunDir: { value: THREE.Vector3 };
   };
 
   private readonly worldGroup = new THREE.Group();
@@ -311,7 +318,10 @@ export class ArenaThreeEngine {
   private borderGroup = new THREE.Group();
   private wallBaseInst: THREE.InstancedMesh | null = null;
   private wallCapInst: THREE.InstancedMesh | null = null;
+  private outerMonolithInst: THREE.InstancedMesh | null = null;
+  private scatterInst: THREE.InstancedMesh | null = null;
   private decoGroup = new THREE.Group();
+  private lastShadowSize = 1024;
 
   // Entity pools
   private fighterPool: Map<string, FighterRig> = new Map();
@@ -337,6 +347,11 @@ export class ArenaThreeEngine {
   private flashPool: THREE.Mesh[] = [];
   private sparkInst: THREE.InstancedMesh;
   private ambInst: THREE.InstancedMesh;
+
+  // Airdrop crate & sky beacon
+  private airdropGroup: THREE.Group;
+  private airdropBeacon: THREE.Mesh;
+  private airdropRing: THREE.Mesh;
 
   // 3D Aim decals
   private aimGroup = new THREE.Group();
@@ -401,11 +416,14 @@ export class ArenaThreeEngine {
     this.scene.environment = this.envRT.texture;
     this.scene.environmentIntensity = 0.72;
 
-    // Sky Dome
+    // Sky Dome with horizon glow, sun/moon corona, and dark-biome starfield
     this.skyUniforms = {
       uTop: { value: new THREE.Color(0x0d1d29) },
       uBot: { value: new THREE.Color(0x1d3c34) },
       uHoriz: { value: new THREE.Color(0x3a7060) },
+      uTime: { value: 0 },
+      uDark: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(0.45, 0.36, 0.82).normalize() },
     };
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -424,12 +442,34 @@ export class ArenaThreeEngine {
         uniform vec3 uTop;
         uniform vec3 uBot;
         uniform vec3 uHoriz;
+        uniform float uTime;
+        uniform float uDark;
+        uniform vec3 uSunDir;
         varying vec3 vWorldDir;
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
         void main() {
-          float h = clamp(vWorldDir.y * 0.5 + 0.5, 0.0, 1.0);
-          vec3 col = mix(uBot, uTop, smoothstep(0.32, 0.88, h));
-          float band = exp(-abs(vWorldDir.y - 0.06) * 7.5);
-          col = mix(col, uHoriz, band * 0.6);
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 col = mix(uBot, uTop, smoothstep(0.30, 0.88, h));
+          float band = exp(-abs(dir.y - 0.05) * 6.8);
+          col = mix(col, uHoriz, band * 0.65);
+
+          float sunDot = max(0.0, dot(dir, normalize(uSunDir)));
+          vec3 sunTint = mix(vec3(1.0, 0.91, 0.72), vec3(0.58, 0.72, 1.0), uDark);
+          col += sunTint * (pow(sunDot, 22.0) * 0.34 + pow(sunDot, 140.0) * 0.65);
+
+          if (uDark > 0.2 && dir.y > 0.04) {
+            vec3 cell = floor(dir * 135.0);
+            float n = hash31(cell);
+            if (n > 0.992) {
+              float tw = 0.65 + 0.35 * sin(uTime * 3.4 + n * 180.0);
+              col += vec3(0.82, 0.88, 1.0) * tw * smoothstep(0.04, 0.25, dir.y) * uDark;
+            }
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -445,7 +485,9 @@ export class ArenaThreeEngine {
     this.dirLight.position.set(18, 30, 16);
     this.dirLight.castShadow = !this.isSoftwareGl;
     const sSize = this.isSoftwareGl ? 512 : 1024;
+    this.lastShadowSize = sSize;
     this.dirLight.shadow.mapSize.set(sSize, sSize);
+    this.dirLight.shadow.radius = 2;
     this.dirLight.shadow.camera.near = 2;
     this.dirLight.shadow.camera.far = 85;
     this.dirLight.shadow.camera.left = -24;
@@ -495,6 +537,41 @@ export class ArenaThreeEngine {
     this.ambInst.frustumCulled = false;
     this.ambInst.count = 0;
     this.fxGroup.add(this.ambInst);
+
+    // Pooled Airdrop Crate + Sky Beacon + Landing Ring
+    this.airdropGroup = buildAirdropCrateGroup().group;
+    this.airdropGroup.visible = false;
+    this.fxGroup.add(this.airdropGroup);
+
+    this.airdropBeacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.62, 24, 12, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    this.airdropBeacon.visible = false;
+    this.fxGroup.add(this.airdropBeacon);
+
+    this.airdropRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.24, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.85,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.airdropRing.rotation.x = -Math.PI * 0.5;
+    this.airdropRing.renderOrder = 12;
+    this.airdropRing.visible = false;
+    this.fxGroup.add(this.airdropRing);
 
     // 3D Aim indicator meshes (terrain-hugging + depthTest:false so they never clip under nearby items/props)
     this.aimLineGeo = new THREE.BufferGeometry();
@@ -639,6 +716,15 @@ export class ArenaThreeEngine {
       this.renderer.shadowMap.enabled = useShadows;
       this.dirLight.castShadow = useShadows;
     }
+    const wantShadowSize = this.isSoftwareGl ? 512 : gfx === 'high' ? 2048 : 1024;
+    if (wantShadowSize !== this.lastShadowSize) {
+      this.lastShadowSize = wantShadowSize;
+      this.dirLight.shadow.mapSize.set(wantShadowSize, wantShadowSize);
+      if (this.dirLight.shadow.map) {
+        this.dirLight.shadow.map.dispose();
+        this.dirLight.shadow.map = null;
+      }
+    }
   }
 
   public loadMap(data: MapLoadPayload): void {
@@ -665,6 +751,18 @@ export class ArenaThreeEngine {
       this.wallCapInst.geometry.dispose();
       (this.wallCapInst.material as THREE.Material).dispose();
       this.wallCapInst = null;
+    }
+    if (this.outerMonolithInst) {
+      this.worldGroup.remove(this.outerMonolithInst);
+      this.outerMonolithInst.geometry.dispose();
+      (this.outerMonolithInst.material as THREE.Material).dispose();
+      this.outerMonolithInst = null;
+    }
+    if (this.scatterInst) {
+      this.worldGroup.remove(this.scatterInst);
+      this.scatterInst.geometry.dispose();
+      (this.scatterInst.material as THREE.Material).dispose();
+      this.scatterInst = null;
     }
     while (this.decoGroup.children.length) {
       this.decoGroup.remove(this.decoGroup.children[0]);
@@ -696,6 +794,7 @@ export class ArenaThreeEngine {
     this.skyUniforms.uTop.value.copy(topCol);
     this.skyUniforms.uBot.value.copy(botCol);
     this.skyUniforms.uHoriz.value.setHex(horizHex);
+    this.skyUniforms.uDark.value = data.darkMode ? 1.0 : 0.0;
 
     const fogHex = data.darkMode ? 0x050712 : botCol.clone().lerp(new THREE.Color(horizHex), 0.35).getHex();
     (this.scene.fog as THREE.FogExp2).color.setHex(fogHex);
@@ -739,6 +838,7 @@ export class ArenaThreeEngine {
     this.buildArenaPerimeter(data);
     this.buildWallsInstanced(data);
     this.buildStaticDecos(data);
+    this.buildBiomeScatter(data);
 
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
@@ -865,8 +965,8 @@ export class ArenaThreeEngine {
       vertexColors: true,
       map: this.texSet!.groundMap,
       bumpMap: this.texSet!.groundBump,
-      bumpScale: 0.08,
-      roughness: this.currentBiome === 'snow' ? 0.58 : 0.86,
+      bumpScale: 0.13,
+      roughness: this.currentBiome === 'snow' ? 0.48 : this.currentBiome === 'sand' ? 0.90 : 0.83,
       metalness: 0.04,
     });
 
@@ -911,6 +1011,49 @@ export class ArenaThreeEngine {
     addEdge(-hw, -hh, hw, -hh, data.gridW);
     addEdge(-hw, -hh, -hw, hh, data.gridH);
     addEdge(hw, -hh, hw, hh, data.gridH);
+
+    // Outer scenic backdrop monolith spires outside playable arena bounds (1 draw call)
+    const spireCount = 28;
+    const spireGeo = new THREE.CylinderGeometry(0.65, 1.55, 9.0, 5);
+    const spireMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.88,
+      metalness: 0.08,
+    });
+    this.outerMonolithInst = new THREE.InstancedMesh(spireGeo, spireMat, spireCount);
+    this.outerMonolithInst.receiveShadow = true;
+    const wallRgb = data.wall || [108, 122, 168];
+    const baseRimR = Math.max(hw, hh) + 7.5;
+    for (let i = 0; i < spireCount; i++) {
+      const ang = (i / spireCount) * Math.PI * 2 + 0.11;
+      const radJitter = 4.0 + ((i * 37) % 11);
+      const rDist = baseRimR + radJitter;
+      const gx = Math.max(-hw - 22, Math.min(hw + 22, Math.cos(ang) * rDist));
+      const gz = Math.max(-hh - 22, Math.min(hh + 22, Math.sin(ang) * rDist));
+      const cx = Math.max(-hw, Math.min(hw, gx));
+      const cz = Math.max(-hh, Math.min(hh, gz));
+      const sy = data.groundY(cx, cz) - 2.2;
+      const hScale = 0.72 + ((i * 19) % 10) * 0.11;
+      const wScale = 0.85 + ((i * 13) % 7) * 0.12;
+      _scaleV.set(wScale, hScale, wScale);
+      _quat.setFromAxisAngle(_upAxis, (i * 1.7) % (Math.PI * 2));
+      _mat4.compose(_v3A.set(gx, sy + hScale * 3.8, -gz), _quat, _scaleV);
+      this.outerMonolithInst.setMatrixAt(i, _mat4);
+
+      const shade = 0.52 + ((i * 23) % 9) * 0.04;
+      _colA
+        .setRGB(
+          Math.min(1, (wallRgb[0] * shade) / 255),
+          Math.min(1, (wallRgb[1] * shade) / 255),
+          Math.min(1, (wallRgb[2] * shade) / 255),
+        )
+        .convertSRGBToLinear();
+      this.outerMonolithInst.setColorAt(i, _colA);
+    }
+    this.outerMonolithInst.instanceMatrix.needsUpdate = true;
+    if (this.outerMonolithInst.instanceColor) this.outerMonolithInst.instanceColor.needsUpdate = true;
+    this.outerMonolithInst.computeBoundingSphere();
+    this.worldGroup.add(this.outerMonolithInst);
   }
 
   private buildWallsInstanced(data: MapLoadPayload): void {
@@ -924,8 +1067,8 @@ export class ArenaThreeEngine {
       color: 0xffffff,
       map: this.texSet!.wallMap,
       bumpMap: this.texSet!.wallBump,
-      bumpScale: 0.1,
-      roughness: 0.82,
+      bumpScale: 0.15,
+      roughness: 0.80,
       metalness: 0.08,
     });
     const capMat = new THREE.MeshStandardMaterial({
@@ -1001,6 +1144,68 @@ export class ArenaThreeEngine {
         });
       }
     }
+  }
+
+  private buildBiomeScatter(data: MapLoadPayload): void {
+    const count = 180;
+    const geo = new THREE.ConeGeometry(0.11, 0.25, 4);
+    geo.translate(0, 0.11, 0);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.85,
+      metalness: this.currentBiome === 'snow' || this.currentBiome === 'ember' ? 0.15 : 0.02,
+    });
+    this.scatterInst = new THREE.InstancedMesh(geo, mat, count);
+    this.scatterInst.receiveShadow = true;
+
+    const gw = data.gridW;
+    const gh = data.gridH;
+    let placed = 0;
+    let seed = (gw * 97 + gh * 53 + 1337) >>> 0;
+    const nextRng = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let tries = 0; tries < 750 && placed < count; tries++) {
+      const i = 1 + Math.floor(nextRng() * Math.max(1, gh - 2));
+      const j = 1 + Math.floor(nextRng() * Math.max(1, gw - 2));
+      const ch = data.cells?.[i]?.[j] || '';
+      if (ch === '#' || ch === '*') continue;
+      const cx = (j - (gw - 1) / 2) * 2 + (nextRng() - 0.5) * 1.45;
+      const cz = ((gh - 1) / 2 - i) * 2 + (nextRng() - 0.5) * 1.45;
+      const gy = data.groundY(cx, cz);
+
+      const sXZ = 0.7 + nextRng() * 0.85;
+      const sY = 0.65 + nextRng() * 1.05;
+      _scaleV.set(sXZ, sY, sXZ);
+      _quat.setFromAxisAngle(_upAxis, nextRng() * Math.PI * 2);
+      _mat4.compose(_v3A.set(cx, gy - 0.02, -cz), _quat, _scaleV);
+      this.scatterInst.setMatrixAt(placed, _mat4);
+
+      if (this.currentBiome === 'sand') {
+        _colA.setRGB(0.68 + nextRng() * 0.14, 0.56 + nextRng() * 0.1, 0.34);
+      } else if (this.currentBiome === 'snow') {
+        _colA.setRGB(0.68 + nextRng() * 0.2, 0.86 + nextRng() * 0.12, 0.98);
+      } else if (this.currentBiome === 'ember') {
+        _colA.setRGB(0.65 + nextRng() * 0.3, 0.25 + nextRng() * 0.15, 0.15);
+      } else if (this.currentBiome === 'void') {
+        _colA.setRGB(0.32 + nextRng() * 0.18, 0.24 + nextRng() * 0.14, 0.55 + nextRng() * 0.25);
+      } else if (this.currentBiome === 'gold') {
+        _colA.setRGB(0.75 + nextRng() * 0.2, 0.64 + nextRng() * 0.18, 0.28);
+      } else {
+        _colA.setRGB(0.24 + nextRng() * 0.12, 0.54 + nextRng() * 0.22, 0.28 + nextRng() * 0.1);
+      }
+      _colA.convertSRGBToLinear();
+      this.scatterInst.setColorAt(placed, _colA);
+      placed++;
+    }
+
+    this.scatterInst.count = placed;
+    this.scatterInst.instanceMatrix.needsUpdate = true;
+    if (this.scatterInst.instanceColor) this.scatterInst.instanceColor.needsUpdate = true;
+    this.scatterInst.computeBoundingSphere();
+    this.worldGroup.add(this.scatterInst);
   }
 
   private updateCamera(fs: FrameStatePayload): void {
@@ -1099,6 +1304,7 @@ export class ArenaThreeEngine {
   public renderFrame(fs: FrameStatePayload): void {
     this.resize(fs.W, fs.H, fs.dpr, fs.gfx);
     this.updateCamera(fs);
+    this.skyUniforms.uTime.value = fs.time;
 
     // Snap directional shadow camera around player in texel increments to prevent shadow swimming
     const snapX = Math.round(fs.player.x * 2) * 0.5;
@@ -1116,11 +1322,19 @@ export class ArenaThreeEngine {
       this.playerDarkLight.intensity = 0;
     }
 
-    // Dynamic pooled point lights sorted closest to player
+    // Dynamic pooled point lights sorted closest to player (+ active airdrop light)
     if (this.dynamicLights.length) {
       for (let i = 0; i < this.dynamicLights.length; i++) this.dynamicLights[i].intensity = 0;
+      let used = 0;
+      if (fs.airdrop && fs.airdrop.active && used < this.dynamicLights.length) {
+        const pl = this.dynamicLights[used++];
+        const ay = fs.groundY(fs.airdrop.x, fs.airdrop.z) + 1.4;
+        pl.color.setHex(0xffd166);
+        pl.distance = 13;
+        pl.position.set(fs.airdrop.x, ay, -fs.airdrop.z);
+        pl.intensity = fs.airdrop.state === 'warn' ? 2.5 + Math.sin(fs.time * 12) * 1.0 : 3.2;
+      }
       if (this.decoLightAnchors.length) {
-        let used = 0;
         const maxD2 = 28 * 28;
         for (let i = 0; i < this.decoLightAnchors.length && used < this.dynamicLights.length; i++) {
           const a = this.decoLightAnchors[i];
@@ -1318,6 +1532,14 @@ export class ArenaThreeEngine {
         rig.shieldMesh.scale.setScalar(sPulse);
       }
 
+      rig.crownMesh.visible = !!b.crownHolder;
+      rig.auraDisc.visible = !b.boss && !!b.crownHolder;
+      if (rig.auraDisc.visible) {
+        (rig.auraDisc.material as THREE.MeshBasicMaterial).color.setHex(0xffd166);
+        rig.auraDisc.position.y = bgy - by + 0.05;
+        rig.auraDisc.scale.setScalar(1.05 + 0.08 * Math.sin(fs.time * 8));
+      }
+
       if (fs.activeGameMode === 'teams' && !b.boss && fs.teamColors[b.team % 4]) {
         rig.teamRing.visible = true;
         (rig.teamRing.material as THREE.MeshBasicMaterial).color.set(fs.teamColors[b.team % 4]);
@@ -1403,15 +1625,16 @@ export class ArenaThreeEngine {
       this.playerRig.root.scale.setScalar(1);
       animateFighterRig(this.playerRig, pAnim, blink, null, wKey, fs.playerWeaponAnim.ry);
 
+      this.playerRig.crownMesh.visible = !!fs.player.crownHolder;
       this.playerRig.shieldMesh.visible = fs.shieldT > 0;
       this.playerRig.teamRing.visible = fs.activeGameMode === 'teams';
       if (this.playerRig.teamRing.visible) {
         (this.playerRig.teamRing.material as THREE.MeshBasicMaterial).color.set(fs.teamColors[0] || '#4ea6ff');
         this.playerRig.teamRing.position.y = pgy - cy + 0.04;
       }
-      this.playerRig.auraDisc.visible = fs.rageT > 0 || fs.speedT > 0 || fs.dashDodgeT > 0;
+      this.playerRig.auraDisc.visible = fs.rageT > 0 || fs.speedT > 0 || fs.dashDodgeT > 0 || !!fs.player.crownHolder;
       if (this.playerRig.auraDisc.visible) {
-        const ac = fs.rageT > 0 ? 0xff7828 : 0x7bdff2;
+        const ac = fs.rageT > 0 ? 0xff7828 : (fs.speedT > 0 || fs.dashDodgeT > 0) ? 0x7bdff2 : 0xffd166;
         (this.playerRig.auraDisc.material as THREE.MeshBasicMaterial).color.setHex(ac);
         this.playerRig.auraDisc.position.y = pgy - cy + 0.05;
         this.playerRig.auraDisc.scale.setScalar(1 + 0.08 * Math.sin(fs.time * 10));
@@ -1459,10 +1682,45 @@ export class ArenaThreeEngine {
       this.contactShadowPool[i].visible = false;
     }
 
-    // 7. 3D Aim Reticle & Ground Arc
+    // 7. Airdrop Crate & Sky Beacon
+    const ad = fs.airdrop;
+    if (ad && ad.active) {
+      const agy = fs.groundY(ad.x, ad.z);
+      this.airdropRing.visible = true;
+      this.airdropRing.position.set(ad.x, agy + 0.08, -ad.z);
+      const rPulse = 1 + 0.14 * Math.sin(fs.time * (ad.state === 'warn' ? 10 : 5));
+      this.airdropRing.scale.setScalar(rPulse);
+      (this.airdropRing.material as THREE.MeshBasicMaterial).color.setHex(ad.state === 'warn' ? 0x7bdff2 : 0xffd166);
+
+      this.airdropBeacon.visible = true;
+      this.airdropBeacon.position.set(ad.x, agy + 12, -ad.z);
+      const bMat = this.airdropBeacon.material as THREE.MeshBasicMaterial;
+      bMat.color.setHex(ad.state === 'warn' ? 0x7bdff2 : 0xffd166);
+      bMat.opacity = ad.state === 'warn' ? 0.25 + 0.15 * Math.sin(fs.time * 9) : 0.22;
+
+      if (ad.state === 'landed') {
+        this.airdropGroup.visible = true;
+        this.airdropGroup.position.set(ad.x, agy + 0.14 + Math.sin(fs.time * 3.2) * 0.07, -ad.z);
+        this.airdropGroup.rotation.y = fs.time * 0.9;
+        placeShadow(ad.x, ad.z, 0.95);
+      } else if (ad.t < 0.9) {
+        this.airdropGroup.visible = true;
+        const dropFrac = Math.max(0, Math.min(1, 1 - ad.t / 0.9));
+        this.airdropGroup.position.set(ad.x, agy + (1 - dropFrac * dropFrac) * 18 + 0.1, -ad.z);
+        this.airdropGroup.rotation.y = fs.time * 2.5;
+      } else {
+        this.airdropGroup.visible = false;
+      }
+    } else {
+      this.airdropGroup.visible = false;
+      this.airdropBeacon.visible = false;
+      this.airdropRing.visible = false;
+    }
+
+    // 8. 3D Aim Reticle & Ground Arc
     this.updateAimVisuals(fs);
 
-    // 8. Projectiles, Beams, Zones, FX, Rings, Sparks, Ambient particles
+    // 9. Projectiles, Beams, Zones, FX, Rings, Sparks, Ambient particles
     this.updateVfxAndProjectiles(fs);
 
     // Render WebGL Scene
@@ -1972,6 +2230,14 @@ export class ArenaThreeEngine {
             ctx.fillText('СВОЙ', out.x, out.y);
           }
         }
+        if (b.crownHolder) {
+          this.projectWorldToScreen(b.x, bgy + baseHh * 2 + 1.15, b.z, W, H, out);
+          if (out.depth > 0.35) {
+            ctx.font = '16px sans-serif';
+            ctx.fillStyle = '#ffd166';
+            ctx.fillText('👑', out.x, out.y);
+          }
+        }
       }
       if (b.wind > 0) {
         this.projectWorldToScreen(b.x, bgy + 2.0 * sc, b.z, W, H, out);
@@ -1985,6 +2251,21 @@ export class ArenaThreeEngine {
           ctx.font = `bold ${Math.round(16 * (b.boss ? 1.6 : 1))}px sans-serif`;
           ctx.fillText('!', out.x, out.y + 1);
         }
+      }
+    }
+
+    // Active Airdrop 2D beacon label
+    if (fs.airdrop && fs.airdrop.active) {
+      const agy = fs.groundY(fs.airdrop.x, fs.airdrop.z);
+      this.projectWorldToScreen(fs.airdrop.x, agy + 2.25, fs.airdrop.z, W, H, out);
+      if (out.depth > 0.35) {
+        ctx.font = 'bold 13px sans-serif';
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        const lbl = fs.airdrop.state === 'warn' ? `📦 ${Math.ceil(fs.airdrop.t)}с` : '🎁 ГРУЗ!';
+        ctx.strokeText(lbl, out.x, out.y);
+        ctx.fillStyle = fs.airdrop.state === 'warn' ? '#7bdff2' : '#ffd166';
+        ctx.fillText(lbl, out.x, out.y);
       }
     }
 

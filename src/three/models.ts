@@ -40,6 +40,7 @@ export interface FighterRig {
   shieldMesh: THREE.Mesh;
   teamRing: THREE.Mesh;
   auraDisc: THREE.Mesh;
+  crownMesh: THREE.Group;
   skinId: string;
   isBoss: boolean;
   currentWeapon: string | null;
@@ -579,18 +580,22 @@ export function buildWeaponGroup(key: string): THREE.Group {
     );
     addPart(g, pickArc, mSteel, 0, 0, 0.4, Math.PI * 0.5, 0, 0);
   } else if (key === 'gun') {
-    // Realistic heavy tactical handgun: machined slide, sight posts, fluted barrel, walnut grip, trigger guard
-    addPart(g, getBevelBoxGeo(0.105, 0.11, 0.54, 0.016), mDark, 0, 0.02, 0.14);
-    addPart(g, getBevelBoxGeo(0.095, 0.078, 0.48, 0.014), mSteel, 0, 0.09, 0.18);
-    // Barrel & compensator muzzle
-    addPart(g, getCylGeo(0.034, 0.034, 0.42, 12), mDark, 0, 0.06, 0.42, Math.PI * 0.5, 0, 0);
-    addPart(g, getCylGeo(0.044, 0.044, 0.06, 12), mGold, 0, 0.06, 0.59, Math.PI * 0.5, 0, 0);
-    // Trigger guard + trigger
+    // Realistic heavy tactical handgun: machined slide, perforated barrel shroud, reflex optic, laser rail & walnut grip
+    addPart(g, getBevelBoxGeo(0.105, 0.11, 0.56, 0.016), mDark, 0, 0.02, 0.14);
+    addPart(g, getBevelBoxGeo(0.095, 0.078, 0.5, 0.014), mSteel, 0, 0.09, 0.18);
+    // Reflex red-dot optic housing
+    addPart(g, getBevelBoxGeo(0.075, 0.058, 0.11, 0.01), mDark, 0, 0.15, 0.08);
+    addPart(g, getBoxGeo(0.036, 0.028, 0.02), getSharedMat([255, 80, 90], { emissive: [255, 55, 70], emissiveIntensity: 1.8 }), 0, 0.152, 0.11, 0, 0, 0, false);
+    // Barrel, underbarrel laser module & gold compensator muzzle
+    addPart(g, getCylGeo(0.034, 0.034, 0.44, 12), mDark, 0, 0.06, 0.44, Math.PI * 0.5, 0, 0);
+    addPart(g, getBevelBoxGeo(0.062, 0.052, 0.16, 0.01), mDark, 0, -0.025, 0.36);
+    addPart(g, getCylGeo(0.046, 0.046, 0.065, 12), mGold, 0, 0.06, 0.61, Math.PI * 0.5, 0, 0);
+    // Trigger guard + flared mag base
     addPart(g, getBoxGeo(0.036, 0.08, 0.14), mDark, 0, -0.06, 0.1);
-    // Ergonomic wood/rubber grip
     addPart(g, getBevelBoxGeo(0.088, 0.25, 0.12, 0.02), mLeather, 0, -0.11, -0.06, -0.24, 0, 0);
+    addPart(g, getBevelBoxGeo(0.096, 0.045, 0.13, 0.01), mGold, 0, -0.23, -0.09, -0.24, 0, 0);
     // Glowing tritium front sight
-    addPart(g, getBoxGeo(0.026, 0.038, 0.04), getSharedMat([110, 255, 160], { emissive: [80, 255, 140], emissiveIntensity: 1.5 }), 0, 0.135, 0.4);
+    addPart(g, getBoxGeo(0.026, 0.038, 0.04), getSharedMat([110, 255, 160], { emissive: [80, 255, 140], emissiveIntensity: 1.5 }), 0, 0.135, 0.42);
   } else if (key === 'bow') {
     // Realistic laminated recurve bow (TubeGeometry limbs + carved riser + taut string + gold pockets)
     const bowCurve = getTubeGeo(
@@ -671,8 +676,12 @@ export function buildWeaponGroup(key: string): THREE.Group {
     addPart(g, fuseGeo, getSharedMat([195, 175, 130], { roughness: 0.9 }), 0, 0, 0);
     addPart(g, getSphereGeo(0.055, 8, 6), getSharedMat([255, 215, 75], { emissive: [255, 155, 35], emissiveIntensity: 2.0 }), 0.09, 0.38, -0.02);
   } else if (key === 'disc') {
-    // Razor energy chakram with beveled steel teeth, plasma ring & central grip
+    // Razor energy chakram with 6 serrated steel teeth, plasma ring & central grip
     addPart(g, getTorusGeo(0.24, 0.048, 8, 22), mSteel, 0, 0, 0, Math.PI * 0.5, 0, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      addPart(g, getConeGeo(0.055, 0.14, 4), mBladeEdge, Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3, Math.PI * 0.5, -a + Math.PI * 0.5, 0);
+    }
     addPart(
       g,
       getTorusGeo(0.16, 0.026, 8, 20),
@@ -685,6 +694,17 @@ export function buildWeaponGroup(key: string): THREE.Group {
       0,
     );
     addPart(g, getCylGeo(0.09, 0.09, 0.07, 12), mDark, 0, 0, 0);
+  } else if (key === 'crown') {
+    // Royal Golden Crown pickup
+    const crMat = getSharedMat([255, 215, 65], { roughness: 0.18, metalness: 0.92, emissive: [220, 160, 25], emissiveIntensity: 0.45 });
+    const rubMat = getSharedMat([255, 62, 92], { emissive: [255, 45, 78], emissiveIntensity: 1.25 });
+    addPart(g, getCylGeo(0.34, 0.29, 0.16, 8), crMat, 0, -0.02, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      addPart(g, getConeGeo(0.065, 0.22, 4), crMat, Math.cos(a) * 0.27, 0.14, Math.sin(a) * 0.27);
+    }
+    addPart(g, getOctaGeo(0.08, 1.25), rubMat, 0, 0.02, 0.33);
+    addPart(g, getOctaGeo(0.11, 1.3), getSharedMat([95, 225, 255], { emissive: [75, 210, 255], emissiveIntensity: 1.25 }), 0, 0.18, 0);
   } else if (key === 'arrow') {
     addPart(g, getCylGeo(0.018, 0.018, 0.76, 8), mWood, 0, 0, 0, Math.PI * 0.5, 0, 0);
     addPart(g, getConeGeo(0.052, 0.18, 6), mSteel, 0, 0, 0.42, Math.PI * 0.5, 0, 0);
@@ -793,36 +813,64 @@ export function buildWeaponGroup(key: string): THREE.Group {
   return g;
 }
 
-// ================= REALISTIC BARREL-VAULTED TREASURE CHEST =================
+// ================= REALISTIC BARREL-VAULTED TREASURE CHEST & AIRDROP CRATE =================
 export function buildChestGroup(): { group: THREE.Group; flashMats: THREE.MeshStandardMaterial[]; baseEmissive: THREE.Color[] } {
   const g = new THREE.Group();
-  const woodMat = new THREE.MeshStandardMaterial({ color: RGB(138, 84, 42), roughness: 0.82, metalness: 0.04 });
-  const lidMat = new THREE.MeshStandardMaterial({ color: RGB(164, 102, 50), roughness: 0.78, metalness: 0.05 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: RGB(64, 68, 82), roughness: 0.48, metalness: 0.72 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: RGB(252, 200, 68), roughness: 0.24, metalness: 0.88 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: RGB(138, 84, 42), roughness: 0.8, metalness: 0.04 });
+  const lidMat = new THREE.MeshStandardMaterial({ color: RGB(168, 106, 52), roughness: 0.74, metalness: 0.06 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: RGB(64, 68, 84), roughness: 0.44, metalness: 0.76 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: RGB(255, 208, 72), roughness: 0.2, metalness: 0.9 });
   const gemMat = getSharedMat([255, 65, 95], {
     roughness: 0.1,
     clearcoat: 1,
     emissive: [255, 45, 75],
-    emissiveIntensity: 1.25,
+    emissiveIntensity: 1.35,
   });
 
-  // Lower hardwood chest box with recessed trim base
+  // Lower hardwood chest box with recessed trim base & corner brackets
   addPart(g, getBevelBoxGeo(1.42, 0.12, 1.04, 0.03), ironMat, 0, 0.06, 0);
   addPart(g, getBevelBoxGeo(1.36, 0.56, 0.98, 0.05), woodMat, 0, 0.38, 0);
+  for (const [cx, cz] of [
+    [-0.64, -0.45],
+    [0.64, -0.45],
+    [-0.64, 0.45],
+    [0.64, 0.45],
+  ]) {
+    addPart(g, getBevelBoxGeo(0.14, 0.56, 0.14, 0.02), ironMat, cx, 0.38, cz);
+  }
   // Vaulted barrel lid (half-cylinder rotated along X)
   addPart(g, getCylGeo(0.5, 0.5, 1.38, 14), lidMat, 0, 0.68, 0, 0, 0, Math.PI * 0.5);
-  // Hammered brass reinforcing straps & corner rivets
-  addPart(g, getCylGeo(0.525, 0.525, 0.13, 14), goldMat, -0.46, 0.68, 0, 0, 0, Math.PI * 0.5);
-  addPart(g, getCylGeo(0.525, 0.525, 0.13, 14), goldMat, 0.46, 0.68, 0, 0, 0, Math.PI * 0.5);
+  // Hammered brass reinforcing straps & golden lid studs
+  addPart(g, getCylGeo(0.528, 0.528, 0.13, 14), goldMat, -0.46, 0.68, 0, 0, 0, Math.PI * 0.5);
+  addPart(g, getCylGeo(0.528, 0.528, 0.13, 14), goldMat, 0.46, 0.68, 0, 0, 0, Math.PI * 0.5);
   addPart(g, getBevelBoxGeo(0.13, 0.64, 1.03, 0.02), goldMat, -0.46, 0.36, 0);
   addPart(g, getBevelBoxGeo(0.13, 0.64, 1.03, 0.02), goldMat, 0.46, 0.36, 0);
   addPart(g, getBoxGeo(1.44, 0.075, 1.06), ironMat, 0, 0.66, 0);
+  // Side carry drop-rings
+  addPart(g, getTorusGeo(0.12, 0.024, 6, 12), goldMat, -0.71, 0.42, 0, 0, Math.PI * 0.5, 0);
+  addPart(g, getTorusGeo(0.12, 0.024, 6, 12), goldMat, 0.71, 0.42, 0, 0, Math.PI * 0.5, 0);
   // Front lock hasp + glowing ruby core
   addPart(g, getBevelBoxGeo(0.24, 0.28, 0.12, 0.03), goldMat, 0, 0.64, 0.54);
   addPart(g, getOctaGeo(0.095, 1.2), gemMat, 0, 0.65, 0.61);
 
   const flashMats = [woodMat, lidMat, ironMat, goldMat];
+  const baseEmissive = flashMats.map((m) => m.emissive.clone());
+  return { group: g, flashMats, baseEmissive };
+}
+
+export function buildAirdropCrateGroup(): { group: THREE.Group; flashMats: THREE.MeshStandardMaterial[]; baseEmissive: THREE.Color[] } {
+  const g = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: RGB(42, 54, 86), roughness: 0.35, metalness: 0.76 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: RGB(255, 212, 68), roughness: 0.2, metalness: 0.92, emissive: RGB(120, 75, 10), emissiveIntensity: 0.32 });
+  const glowMat = getSharedMat([95, 235, 255], { roughness: 0.1, clearcoat: 1, emissive: [65, 220, 255], emissiveIntensity: 1.6 });
+
+  addPart(g, getBevelBoxGeo(1.48, 0.18, 1.18, 0.04), goldMat, 0, 0.09, 0);
+  addPart(g, getBevelBoxGeo(1.36, 0.84, 1.06, 0.06), hullMat, 0, 0.56, 0);
+  addPart(g, getBevelBoxGeo(1.46, 0.2, 1.16, 0.04), goldMat, 0, 1.02, 0);
+  addPart(g, getBoxGeo(1.42, 0.1, 1.12), glowMat, 0, 0.58, 0);
+  addPart(g, getOctaGeo(0.2, 1.35), glowMat, 0, 1.26, 0);
+
+  const flashMats = [hullMat, goldMat];
   const baseEmissive = flashMats.map((m) => m.emissive.clone());
   return { group: g, flashMats, baseEmissive };
 }
@@ -837,14 +885,17 @@ export function buildDecoGroup(type: string): THREE.Group {
   const mWhite = mWhiteMat();
 
   if (type === 'tree') {
-    // Organic flared root trunk + 4 tiered pine canopies + side sub-boughs
+    // Organic flared root trunk + mossy root stones + 4 tiered pine canopies
     const trunkGeo = getLatheGeo('pine_trunk', [
-      [0.34, 0],
-      [0.24, 0.18],
-      [0.19, 0.65],
-      [0.14, 1.35],
+      [0.28, 0],
+      [0.22, 0.18],
+      [0.17, 0.65],
+      [0.13, 1.35],
     ], 10);
     addPart(g, trunkGeo, mWood, 0, 0, 0);
+    const mossStone = getSharedMat([84, 118, 86], { roughness: 0.9, flatShading: true });
+    addPart(g, new THREE.DodecahedronGeometry(0.17, 0), mossStone, 0.22, 0.09, 0.12, 0.2, 0.6, 0);
+    addPart(g, new THREE.DodecahedronGeometry(0.14, 0), mossStone, -0.2, 0.08, -0.1, 0.4, 0.1, 0);
     const f1 = getSharedMat([38, 114, 54], { roughness: 0.86, flatShading: true });
     const f2 = getSharedMat([52, 146, 68], { roughness: 0.84, flatShading: true });
     const f3 = getSharedMat([72, 174, 88], { roughness: 0.8, flatShading: true });
@@ -894,13 +945,15 @@ export function buildDecoGroup(type: string): THREE.Group {
       fm.rotation.set(0.14, a, -0.12);
     }
   } else if (type === 'rock') {
-    // Layered granite outcrop cluster with subtle moss/mineral cap
+    // Layered granite outcrop cluster with mineral quartz veins
     const r1 = getSharedMat([118, 124, 138], { roughness: 0.9, flatShading: true });
     const r2 = getSharedMat([96, 102, 118], { roughness: 0.92, flatShading: true });
     const r3 = getSharedMat([140, 146, 160], { roughness: 0.85, flatShading: true });
-    addPart(g, new THREE.DodecahedronGeometry(0.84, 0), r1, 0, 0.44, 0, 0.25, 0.5, 0.12);
-    addPart(g, new THREE.DodecahedronGeometry(0.52, 0), r2, 0.52, 0.26, 0.3, 0.6, 1.1, 0.3);
-    addPart(g, new THREE.DodecahedronGeometry(0.4, 0), r3, -0.46, 0.22, -0.24, 0.1, 0.8, 0.4);
+    const vein = getSharedMat([125, 215, 245], { roughness: 0.2, clearcoat: 0.9, emissive: [55, 135, 195], emissiveIntensity: 0.45, flatShading: true });
+    addPart(g, new THREE.DodecahedronGeometry(0.76, 0), r1, 0, 0.4, 0, 0.25, 0.5, 0.12);
+    addPart(g, new THREE.DodecahedronGeometry(0.46, 0), r2, 0.44, 0.24, 0.26, 0.6, 1.1, 0.3);
+    addPart(g, new THREE.DodecahedronGeometry(0.36, 0), r3, -0.4, 0.2, -0.22, 0.1, 0.8, 0.4);
+    addPart(g, getOctaGeo(0.14, 1.65), vein, 0.18, 0.72, -0.08, 0.2, 0.3, -0.25);
   } else if (type === 'cactus') {
     // Fluted saguaro cactus with curved elbow arms + desert flower on top
     const cac = getSharedMat([62, 152, 82], { roughness: 0.78 });
@@ -914,41 +967,44 @@ export function buildDecoGroup(type: string): THREE.Group {
     addPart(g, getSphereGeo(0.11, 8, 6), cac, -0.5, 1.14, 0);
     addPart(g, getConeGeo(0.11, 0.12, 6), getSharedMat([250, 110, 155], { roughness: 0.5 }), 0, 2.04, 0);
   } else if (type === 'tent') {
-    // Canvas campaign pavilion with timber ridge pole, guy-stakes & warm lantern glow
+    // Canvas campaign pavilion with timber ridge pole, pennant flag & warm lantern glow
     const canvasMat = getSharedMat([212, 82, 70], { roughness: 0.86, flatShading: true });
     const trimMat = getSharedMat([235, 214, 175], { roughness: 0.88 });
-    addPart(g, getConeGeo(1.28, 1.56, 4), canvasMat, 0, 0.78, 0, 0, Math.PI * 0.25, 0);
+    addPart(g, getConeGeo(1.18, 1.54, 4), canvasMat, 0, 0.77, 0, 0, Math.PI * 0.25, 0);
     addPart(g, getConeGeo(0.32, 0.36, 4), trimMat, 0, 1.44, 0, 0, Math.PI * 0.25, 0);
-    addPart(g, getCylGeo(0.04, 0.04, 0.3, 6), mWood, 0, 1.66, 0);
-    addPart(g, getBoxGeo(0.42, 0.68, 0.08), getSharedMat([28, 22, 24], { roughness: 0.95 }), 0, 0.34, 0.78, -0.35, 0, 0);
-    addPart(g, getSphereGeo(0.1, 8, 6), getSharedMat([255, 200, 90], { emissive: [255, 165, 50], emissiveIntensity: 1.1 }), 0, 0.45, 0.62, 0, 0, 0, false);
+    addPart(g, getCylGeo(0.04, 0.04, 0.44, 6), mWood, 0, 1.72, 0);
+    addPart(g, getBevelBoxGeo(0.32, 0.16, 0.03, 0.008), getSharedMat([255, 206, 68], { roughness: 0.4 }), 0.17, 1.84, 0);
+    addPart(g, getBoxGeo(0.42, 0.68, 0.08), getSharedMat([28, 22, 24], { roughness: 0.95 }), 0, 0.34, 0.72, -0.35, 0, 0);
+    addPart(g, getSphereGeo(0.1, 8, 6), getSharedMat([255, 200, 90], { emissive: [255, 165, 50], emissiveIntensity: 1.1 }), 0, 0.45, 0.58, 0, 0, 0, false);
   } else if (type === 'statue') {
-    // Weathered stepped marble plinth + armored warrior monolith with shield & crest
+    // Weathered stepped marble plinth + armored warrior monolith with shield, laurel trim & upright stone blade
     const baseStone = getSharedMat([116, 122, 138], { roughness: 0.88 });
     const marble = getSharedMat([184, 190, 204], { roughness: 0.68 });
-    addPart(g, getBevelBoxGeo(1.16, 0.22, 1.16, 0.04), baseStone, 0, 0.11, 0);
-    addPart(g, getBevelBoxGeo(0.88, 0.24, 0.88, 0.04), baseStone, 0, 0.34, 0);
+    addPart(g, getBevelBoxGeo(1.06, 0.22, 1.06, 0.04), baseStone, 0, 0.11, 0);
+    addPart(g, getBevelBoxGeo(0.84, 0.24, 0.84, 0.04), baseStone, 0, 0.34, 0);
     addPart(g, getBevelBoxGeo(0.56, 1.06, 0.44, 0.05), marble, 0, 0.98, 0);
     addPart(g, getBevelBoxGeo(0.86, 0.22, 0.32, 0.04), marble, 0, 1.32, 0);
     addPart(g, getBevelBoxGeo(0.42, 0.42, 0.42, 0.06), marble, 0, 1.74, 0);
     addPart(g, getBevelBoxGeo(0.12, 0.28, 0.38, 0.02), mGold, 0, 2.02, -0.02);
     addPart(g, getCylGeo(0.28, 0.28, 0.07, 8), mGold, 0, 1.06, 0.25, Math.PI * 0.5, 0, 0);
+    addPart(g, getBevelBoxGeo(0.08, 0.95, 0.04, 0.01), marble, 0.46, 0.92, 0.18);
   } else if (type === 'barrel') {
-    // Coopered Lathe oak barrel with bilged curve, 3 iron hoops & top bung plug
+    // Coopered Lathe oak barrel with bilged curve, 3 iron hoops & brass tap spigot
     const barrelGeo = getLatheGeo('oak_barrel', [
-      [0.36, 0],
-      [0.44, 0.22],
-      [0.48, 0.48],
-      [0.44, 0.74],
-      [0.36, 0.94],
-      [0.32, 0.94],
-      [0.32, 0.88],
+      [0.34, 0],
+      [0.41, 0.22],
+      [0.45, 0.48],
+      [0.41, 0.74],
+      [0.34, 0.94],
+      [0.3, 0.94],
+      [0.3, 0.88],
       [0.0, 0.88],
     ], 16);
     addPart(g, barrelGeo, mWood, 0, 0, 0);
-    addPart(g, getTorusGeo(0.445, 0.028, 6, 16), mDark, 0, 0.22, 0, Math.PI * 0.5, 0, 0);
-    addPart(g, getTorusGeo(0.478, 0.028, 6, 16), mDark, 0, 0.48, 0, Math.PI * 0.5, 0, 0);
-    addPart(g, getTorusGeo(0.445, 0.028, 6, 16), mDark, 0, 0.74, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getTorusGeo(0.415, 0.026, 6, 16), mDark, 0, 0.22, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getTorusGeo(0.448, 0.026, 6, 16), mDark, 0, 0.48, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getTorusGeo(0.415, 0.026, 6, 16), mDark, 0, 0.74, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getCylGeo(0.04, 0.05, 0.14, 8), mGold, 0, 0.3, 0.45, Math.PI * 0.5, 0, 0);
   } else if (type === 'fence') {
     // Timber posts with chamfered caps, twin cross-rails & diagonal brace
     addPart(g, getBevelBoxGeo(0.16, 0.92, 0.16, 0.025), mWood, -0.78, 0.46, 0);
@@ -958,40 +1014,42 @@ export function buildDecoGroup(type: string): THREE.Group {
     addPart(g, getBevelBoxGeo(1.4, 0.08, 0.06, 0.015), mOak, 0, 0.48, 0, 0, 0, 0.24);
   } else if (type === 'snow') {
     // Detailed snowman with scarf, twig arms, coal buttons, carrot nose & top hat
-    addPart(g, getSphereGeo(0.54, 14, 10), mWhite, 0, 0.4, 0);
-    addPart(g, getSphereGeo(0.38, 14, 10), mWhite, 0, 1.0, 0);
-    addPart(g, getSphereGeo(0.27, 14, 10), mWhite, 0, 1.48, 0);
-    addPart(g, getTorusGeo(0.26, 0.06, 7, 14), getSharedMat(C_RED, { roughness: 0.75 }), 0, 1.24, 0, Math.PI * 0.5, 0, 0);
-    addPart(g, getBevelBoxGeo(0.1, 0.28, 0.05, 0.015), getSharedMat(C_RED, { roughness: 0.75 }), 0.14, 1.12, 0.24, -0.2, 0, -0.15);
-    addPart(g, getConeGeo(0.055, 0.28, 7), getSharedMat([255, 134, 38], { roughness: 0.55 }), 0, 1.48, 0.32, Math.PI * 0.5, 0, 0);
-    addPart(g, getCylGeo(0.32, 0.32, 0.05, 12), mDark, 0, 1.72, 0);
-    addPart(g, getCylGeo(0.21, 0.23, 0.26, 12), mDark, 0, 1.86, 0);
-    addPart(g, getCylGeo(0.025, 0.025, 0.64, 6), mWood, 0.46, 1.08, 0, 0, 0, -1.1);
-    addPart(g, getCylGeo(0.025, 0.025, 0.64, 6), mWood, -0.46, 1.08, 0, 0, 0, 1.1);
+    addPart(g, getSphereGeo(0.48, 14, 10), mWhite, 0, 0.38, 0);
+    addPart(g, getSphereGeo(0.36, 14, 10), mWhite, 0, 0.96, 0);
+    addPart(g, getSphereGeo(0.26, 14, 10), mWhite, 0, 1.44, 0);
+    addPart(g, getTorusGeo(0.25, 0.06, 7, 14), getSharedMat(C_RED, { roughness: 0.75 }), 0, 1.2, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getBevelBoxGeo(0.1, 0.28, 0.05, 0.015), getSharedMat(C_RED, { roughness: 0.75 }), 0.14, 1.08, 0.24, -0.2, 0, -0.15);
+    addPart(g, getConeGeo(0.055, 0.28, 7), getSharedMat([255, 134, 38], { roughness: 0.55 }), 0, 1.44, 0.31, Math.PI * 0.5, 0, 0);
+    addPart(g, getCylGeo(0.32, 0.32, 0.05, 12), mDark, 0, 1.68, 0);
+    addPart(g, getCylGeo(0.21, 0.23, 0.26, 12), mDark, 0, 1.82, 0);
+    addPart(g, getCylGeo(0.025, 0.025, 0.64, 6), mWood, 0.44, 1.04, 0, 0, 0, -1.1);
+    addPart(g, getCylGeo(0.025, 0.025, 0.64, 6), mWood, -0.44, 1.04, 0, 0, 0, 1.1);
   } else if (type === 'house') {
-    // Timber-framed cottage with stone plinth, pitched roof eaves, chimney, oak door & glowing framed windows
+    // Timber-framed cottage with stone plinth, X-beams, pitched roof eaves, chimney & glowing windows
     const stonePlinth = getSharedMat([116, 120, 132], { roughness: 0.88 });
     const plaster = getSharedMat([226, 204, 168], { roughness: 0.84 });
     const roofTile = getSharedMat([174, 58, 50], { roughness: 0.76, flatShading: true });
-    addPart(g, getBevelBoxGeo(1.98, 0.22, 1.98, 0.04), stonePlinth, 0, 0.11, 0);
-    addPart(g, getBevelBoxGeo(1.84, 1.14, 1.84, 0.04), plaster, 0, 0.72, 0);
-    // Corner timber posts
+    addPart(g, getBevelBoxGeo(1.86, 0.22, 1.86, 0.04), stonePlinth, 0, 0.11, 0);
+    addPart(g, getBevelBoxGeo(1.76, 1.14, 1.76, 0.04), plaster, 0, 0.72, 0);
     for (const [bx, bz] of [
-      [-0.88, -0.88],
-      [0.88, -0.88],
-      [0.88, 0.88],
-      [-0.88, 0.88],
+      [-0.84, -0.84],
+      [0.84, -0.84],
+      [0.84, 0.84],
+      [-0.84, 0.84],
     ]) {
       addPart(g, getBoxGeo(0.14, 1.18, 0.14), mWood, bx, 0.72, bz);
     }
-    addPart(g, getConeGeo(1.7, 1.12, 4), roofTile, 0, 1.8, 0, 0, Math.PI * 0.25, 0);
-    addPart(g, getBevelBoxGeo(0.28, 0.56, 0.28, 0.02), stonePlinth, -0.52, 2.08, -0.45);
-    addPart(g, getBevelBoxGeo(0.46, 0.74, 0.08, 0.02), mWood, 0, 0.44, 0.94);
-    addPart(g, getSphereGeo(0.045, 6, 5), mGold, 0.14, 0.44, 0.99);
-    const winGlow = getSharedMat([255, 224, 126], { emissive: [255, 190, 75], emissiveIntensity: 1.1 });
-    for (const wx of [-0.52, 0.52]) {
-      addPart(g, getBevelBoxGeo(0.36, 0.34, 0.06, 0.015), mWood, wx, 0.84, 0.93);
-      addPart(g, getBoxGeo(0.26, 0.24, 0.07), winGlow, wx, 0.84, 0.94);
+    // Timber horizontal frieze & side X-beams
+    addPart(g, getBoxGeo(1.82, 0.12, 1.82), mWood, 0, 1.24, 0);
+    addPart(g, getConeGeo(1.66, 1.12, 4), roofTile, 0, 1.8, 0, 0, Math.PI * 0.25, 0);
+    addPart(g, getBevelBoxGeo(0.28, 0.56, 0.28, 0.02), stonePlinth, -0.5, 2.08, -0.44);
+    addPart(g, getBevelBoxGeo(0.34, 0.08, 0.34, 0.015), mDark, -0.5, 2.38, -0.44);
+    addPart(g, getBevelBoxGeo(0.46, 0.74, 0.08, 0.02), mWood, 0, 0.44, 0.9);
+    addPart(g, getSphereGeo(0.045, 6, 5), mGold, 0.14, 0.44, 0.95);
+    const winGlow = getSharedMat([255, 224, 126], { emissive: [255, 190, 75], emissiveIntensity: 1.15 });
+    for (const wx of [-0.5, 0.5]) {
+      addPart(g, getBevelBoxGeo(0.36, 0.34, 0.06, 0.015), mWood, wx, 0.84, 0.89);
+      addPart(g, getBoxGeo(0.26, 0.24, 0.07), winGlow, wx, 0.84, 0.9);
     }
   } else if (type === 'bush') {
     const b1 = getSharedMat([42, 126, 62], { roughness: 0.86 });
@@ -1221,10 +1279,10 @@ export function buildFighterRig(
       [armLGroup, -1],
       [armRGroup, 1],
     ] as const) {
-      // Swept stylized shoulder pauldron
+      // Swept stylized shoulder pauldron + trim stud
       addPart(
         grp,
-        getBevelBoxGeo(0.28 * limbSc, 0.22 * limbSc, 0.31 * limbSc, 0.06 * limbSc),
+        getBevelBoxGeo(0.29 * limbSc, 0.22 * limbSc, 0.32 * limbSc, 0.06 * limbSc),
         padMat,
         side * 0.02 * limbSc,
         armDy,
@@ -1233,7 +1291,8 @@ export function buildFighterRig(
         0,
         side * -0.14,
       );
-      // Tapered stylized sleeve
+      addPart(grp, getSphereGeo(0.055 * limbSc, 7, 5), goldMat, side * 0.11 * limbSc, armDy + 0.04 * limbSc, 0);
+      // Tapered stylized sleeve + armored elbow plate
       addPart(
         grp,
         getCylGeo(0.085 * limbSc, 0.11 * limbSc, 0.26 * limbSc, 10),
@@ -1242,6 +1301,7 @@ export function buildFighterRig(
         armDy - 0.17 * limbSc,
         0.04 * limbSc,
       );
+      addPart(grp, getBevelBoxGeo(0.14 * limbSc, 0.1 * limbSc, 0.14 * limbSc, 0.02 * limbSc), darkTrim, 0, armDy - 0.18 * limbSc, -0.05 * limbSc);
       // Chunky heroic gauntlet + cuff band
       addPart(
         grp,
@@ -1270,6 +1330,7 @@ export function buildFighterRig(
     const legDy = yFoot + 0.2;
     for (const grp of [legLGroup, legRGroup]) {
       addPart(grp, getCylGeo(0.11 * limbSc, 0.13 * limbSc, 0.18 * limbSc, 10), legUpperMat, 0, legDy + 0.1 * limbSc, 0);
+      addPart(grp, getBevelBoxGeo(0.16 * limbSc, 0.09 * limbSc, 0.12 * limbSc, 0.02 * limbSc), padMat, 0, legDy + 0.12 * limbSc, 0.11 * limbSc);
       addPart(grp, getBevelBoxGeo(0.27 * limbSc, 0.14 * limbSc, 0.37 * limbSc, 0.045 * limbSc), bootMat, 0, legDy, 0.05 * limbSc);
       // Stylized boot cuff + glowing/colored toe cap
       addPart(grp, getBoxGeo(0.28 * limbSc, 0.045 * limbSc, 0.11 * limbSc), padMat, 0, legDy - 0.04 * limbSc, 0.2 * limbSc);
@@ -1278,24 +1339,28 @@ export function buildFighterRig(
   };
 
   if (isBoss) {
-    // Dread Warlord — Stylized oversized spiked shoulder lord
+    // Dread Warlord — Stylized oversized spiked shoulder lord with curved horns & furnace core ribs
     addPart(bodyTilt, getBevelBoxGeo(0.98, 0.8, 0.96, 0.14), mainMat, 0, 0.1, 0);
     addPart(bodyTilt, getBevelBoxGeo(1.04, 0.14, 1.02, 0.025), darkTrim, 0, -0.1, 0);
     addPart(bodyTilt, getBevelBoxGeo(0.28, 0.22, 0.14, 0.03), goldMat, 0, -0.1, 0.49);
-    // Glowing furnace chest core
+    // Glowing furnace chest core + armored rib plates
     addPart(
       bodyTilt,
-      getOctaGeo(0.15, 1.1),
-      getSharedMat([255, 110, 45], { emissive: [255, 80, 20], emissiveIntensity: 1.9 }),
+      getOctaGeo(0.17, 1.15),
+      getSharedMat([255, 110, 45], { emissive: [255, 80, 20], emissiveIntensity: 2.0 }),
       0,
       0.1,
       0.5,
     );
-    // Stylized horned iron war-helm + spiked crown
+    addPart(bodyTilt, getBevelBoxGeo(0.62, 0.07, 0.08, 0.015), darkTrim, 0, 0.22, 0.49);
+    addPart(bodyTilt, getBevelBoxGeo(0.56, 0.07, 0.08, 0.015), darkTrim, 0, 0.0, 0.49);
+    // Stylized horned iron war-helm + curved Tube horns + spiked crown
     addPart(headGroup, getBevelBoxGeo(1.06, 0.24, 1.04, 0.07), darkTrim, 0, 0.56, 0);
     addPart(headGroup, getCylGeo(0.22, 0.26, 0.18, 6), goldMat, 0, 0.74, 0);
-    addPart(headGroup, getConeGeo(0.16, 0.72, 7), mWhiteMat(), -0.36, 0.96, 0.04, 0.18, 0, 0.26);
-    addPart(headGroup, getConeGeo(0.16, 0.72, 7), mWhiteMat(), 0.36, 0.96, 0.04, 0.18, 0, -0.26);
+    const hornL = getTubeGeo('boss_horn_l', [[-0.28, 0.64, 0], [-0.54, 0.86, 0.06], [-0.46, 1.18, 0.18]], 0.1, 10, 7);
+    const hornR = getTubeGeo('boss_horn_r', [[0.28, 0.64, 0], [0.54, 0.86, 0.06], [0.46, 1.18, 0.18]], 0.1, 10, 7);
+    addPart(headGroup, hornL, mWhiteMat(), 0, 0, 0);
+    addPart(headGroup, hornR, mWhiteMat(), 0, 0, 0);
     addStylizedFace(bodyTilt, 0.5, 0.18, 0.2, 0.96, [255, 72, 62], { mouth: false, browTilt: 0.28 });
 
     capeGroup = new THREE.Group();
@@ -1309,11 +1374,13 @@ export function buildFighterRig(
     const o2 = addPart(bodyTilt, getOctaGeo(0.15, 1.5), orbMat, 0.84, 0.64, 0);
     orbits.push({ mesh: o1, baseY: 0.64, phaseOffset: 0 }, { mesh: o2, baseY: 0.64, phaseOffset: 1.8 });
   } else if (skinId === 'pyramid') {
-    // Stylized Sun Pharaoh
+    // Stylized Sun Pharaoh with nemes headdress wings + solar chest crest
     addPart(bodyTilt, getConeGeo(0.7, 1.02, 4), mainMat, 0, 0.08, 0, 0, Math.PI * 0.25, 0);
     addPart(bodyTilt, getBevelBoxGeo(1.08, 0.14, 1.08, 0.03), darkTrim, 0, -0.36, 0);
     addPart(bodyTilt, getBevelBoxGeo(1.04, 0.08, 1.04, 0.02), goldMat, 0, -0.26, 0);
     addPart(headGroup, getCylGeo(0.16, 0.3, 0.16, 4), goldMat, 0, 0.4, 0, 0, Math.PI * 0.25, 0);
+    addPart(headGroup, getBevelBoxGeo(0.16, 0.36, 0.28, 0.03), goldMat, -0.38, 0.28, 0.04, 0, 0, 0.26);
+    addPart(headGroup, getBevelBoxGeo(0.16, 0.36, 0.28, 0.03), goldMat, 0.38, 0.28, 0.04, 0, 0, -0.26);
     addPart(headGroup, getTorusGeo(0.22, 0.025, 6, 16), goldMat, 0, 0.72, 0);
     addPart(headGroup, getSphereGeo(0.115, 10, 8), getSharedMat([255, 245, 185], { emissive: [255, 225, 120], emissiveIntensity: 1.5 }), 0, 0.72, 0);
     addStylizedFace(bodyTilt, 0.37, 0.08, 0.16, 0.78, null, { mouth: true, browTilt: 0.16 });
@@ -1339,13 +1406,15 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.45, 0.12, 0.16, 0.78, null, { mouth: true, browTilt: 0.18 });
     buildStylizedLimbs(0.12, 0.58, -0.58, 0.22, 0.86, [35, 95, 128], accentMat);
   } else if (skinId === 'hex') {
-    // Stylized Paladin / Alchemist
+    // Stylized Paladin / Alchemist with belt potion flasks
     addPart(bodyTilt, getCylGeo(0.55, 0.57, 0.88, 6), mainMat, 0, 0.09, 0);
     addPart(headGroup, getCylGeo(0.6, 0.6, 0.12, 6), darkTrim, 0, 0.5, 0);
     addPart(headGroup, getCylGeo(0.24, 0.34, 0.2, 6), accentMat, 0, 0.64, 0);
     addPart(headGroup, getBevelBoxGeo(0.1, 0.22, 0.14, 0.02), goldMat, -0.44, 0.62, 0, 0, 0, 0.28);
     addPart(headGroup, getBevelBoxGeo(0.1, 0.22, 0.14, 0.02), goldMat, 0.44, 0.62, 0, 0, 0, -0.28);
     addPart(bodyTilt, getCylGeo(0.6, 0.6, 0.11, 6), darkTrim, 0, -0.28, 0);
+    addPart(bodyTilt, getSphereGeo(0.09, 8, 6), getSharedMat([110, 245, 175], { emissive: [75, 225, 140], emissiveIntensity: 0.9 }), -0.48, -0.24, 0.32);
+    addPart(bodyTilt, getSphereGeo(0.09, 8, 6), getSharedMat([255, 115, 155], { emissive: [225, 70, 120], emissiveIntensity: 0.9 }), 0.48, -0.24, 0.32);
     addPart(bodyTilt, getOctaGeo(0.13, 1.15), getSharedMat([130, 255, 175], { emissive: [95, 245, 155], emissiveIntensity: 1.4 }), 0, 0.02, 0.51);
     addStylizedFace(bodyTilt, 0.49, 0.17, 0.18, 0.9, null, { mouth: true, blush: true });
     buildStylizedLimbs(0.16, 0.62, -0.43, 0.22, 0.92, [46, 44, 58], accentMat);
@@ -1379,12 +1448,13 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.39, 0.32, 0.14, 0.82, null, { mouth: true, browTilt: 0.2 });
     buildStylizedLimbs(0.26, 0.54, -0.74, 0.2, 1.0, [78, 82, 98], accentMat);
   } else if (skinId === 'cone') {
-    // Stylized Pyromancer Wizard
+    // Stylized Pyromancer Wizard with wide hat brim + floating fire crystal
     addPart(bodyTilt, getConeGeo(0.58, 1.08, 14), mainMat, 0, 0.18, 0);
     addPart(bodyTilt, getCylGeo(0.6, 0.6, 0.12, 14), darkTrim, 0, -0.3, 0);
     addPart(bodyTilt, getTorusGeo(0.56, 0.05, 7, 16), goldMat, 0, -0.18, 0, Math.PI * 0.5, 0, 0);
-    addPart(headGroup, getTorusGeo(0.2, 0.024, 6, 14), goldMat, 0, 0.68, 0, Math.PI * 0.5, 0, 0);
-    addPart(headGroup, getSphereGeo(0.1, 10, 8), getSharedMat([255, 215, 90], { emissive: [255, 190, 60], emissiveIntensity: 1.5 }), 0, 0.8, 0);
+    addPart(headGroup, getCylGeo(0.56, 0.62, 0.05, 14), darkTrim, 0, 0.42, 0);
+    addPart(headGroup, getTorusGeo(0.2, 0.024, 6, 14), goldMat, 0, 0.72, 0, Math.PI * 0.5, 0, 0);
+    addPart(headGroup, getSphereGeo(0.11, 10, 8), getSharedMat([255, 215, 90], { emissive: [255, 190, 60], emissiveIntensity: 1.5 }), 0, 0.84, 0);
     addStylizedFace(bodyTilt, 0.33, 0.08, 0.1, 0.58, null, { mouth: false, browTilt: 0.22 });
     buildStylizedLimbs(0.02, 0.54, -0.43, 0.21, 0.86, [48, 45, 56], getSharedMat([255, 160, 75], { roughness: 0.4 }));
   } else if (skinId === 'crystal') {
@@ -1428,10 +1498,15 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.47, 0.18, 0.16, 0.92, null, { mouth: true, blush: true });
     buildStylizedLimbs(0.15, 0.6, -0.43, 0.22, 0.9, [48, 86, 62], goldMat);
   } else if (skinId === 'shadow') {
-    // Stylized Phantom Ronin Assassin
+    // Stylized Phantom Ronin Assassin with crossed twin katana hilts & scarf
     addPart(bodyTilt, getBevelBoxGeo(0.94, 0.78, 0.94, 0.13), mainMat, 0, 0.09, 0);
     addPart(bodyTilt, getTorusGeo(0.46, 0.09, 7, 16), getSharedMat([84, 52, 148], { roughness: 0.82 }), 0, 0.44, 0, Math.PI * 0.5, 0, 0);
-    addPart(headGroup, getConeGeo(0.68, 0.46, 4), darkTrim, 0, 0.68, 0, 0, Math.PI * 0.25, 0);
+    addPart(headGroup, getConeGeo(0.72, 0.44, 4), darkTrim, 0, 0.68, 0, 0, Math.PI * 0.25, 0);
+    // Crossed katana sheaths on back
+    addPart(bodyTilt, getCylGeo(0.032, 0.036, 0.95, 8), darkTrim, 0, 0.2, -0.48, 0, 0, 0.68);
+    addPart(bodyTilt, getCylGeo(0.032, 0.036, 0.95, 8), darkTrim, 0, 0.2, -0.48, 0, 0, -0.68);
+    addPart(bodyTilt, getCylGeo(0.045, 0.045, 0.06, 8), goldMat, 0.34, 0.58, -0.48, 0, 0, -0.68);
+    addPart(bodyTilt, getCylGeo(0.045, 0.045, 0.06, 8), goldMat, -0.34, 0.58, -0.48, 0, 0, 0.68);
     capeGroup = new THREE.Group();
     capeGroup.position.set(0, 0.22, -0.5);
     addPart(capeGroup, getBevelBoxGeo(0.86, 0.88, 0.07, 0.02), getSharedMat([56, 38, 102], { roughness: 0.88 }), 0, -0.34, 0);
@@ -1506,6 +1581,13 @@ export function buildFighterRig(
   auraDisc.visible = false;
   root.add(auraDisc);
 
+  // Wearable Golden Crown for Crown Hunt mode
+  const crownMesh = buildWeaponGroup('crown');
+  crownMesh.position.set(0, 1.12, 0);
+  crownMesh.scale.setScalar(0.95);
+  crownMesh.visible = false;
+  headGroup.add(crownMesh);
+
   return {
     root,
     bodyTilt,
@@ -1527,6 +1609,7 @@ export function buildFighterRig(
     shieldMesh,
     teamRing,
     auraDisc,
+    crownMesh,
     skinId,
     isBoss,
     currentWeapon: null,
@@ -1616,7 +1699,11 @@ export function animateFighterRig(
     rig.capeGroup.rotation.x = 0.22 * spd + Math.sin(idleT * 3.8 + ph * 2) * (0.04 + 0.07 * spd);
   }
 
-  // Orbiting crystals / spheres
+  // Orbiting crystals / spheres & wearable crown spin
+  if (rig.crownMesh.visible) {
+    rig.crownMesh.rotation.y = idleT * 1.9;
+    rig.crownMesh.position.y = 1.12 + Math.sin(idleT * 4.2) * 0.05;
+  }
   for (let i = 0; i < rig.orbits.length; i++) {
     const o = rig.orbits[i];
     o.mesh.position.y = o.baseY + Math.sin(idleT * 3.1 + o.phaseOffset) * 0.085;
