@@ -31,6 +31,15 @@ interface PlayerState {
   maxHp: number;
   weapon: string | null;
   dead: boolean;
+  kills: number;
+  deaths: number;
+  score: number;
+  lastHitBy: string | null;
+  lastHitNick: string | null;
+  lastHitWeapon: string | null;
+  lastHitAt: number;
+  lastEmoteAt: number;
+  lastActionAt: number;
   dirty: boolean;
   lastUpdateAt: number;
   lastPingAt: number;
@@ -49,6 +58,23 @@ interface ProfileData {
 const MAX_ROOMS = 200;
 const MAX_PLAYERS_PER_ROOM = 32;
 const MAX_PROFILES = 5000;
+const VALID_WEAPONS = new Set([
+  'bat',
+  'knife',
+  'axe',
+  'sword',
+  'spear',
+  'pick',
+  'hammer',
+  'gun',
+  'bow',
+  'boom',
+  'staff',
+  'dyn',
+  'disc',
+  'fist',
+]);
+const VALID_EMOTES = new Set(['gg', 'ez', 'help', 'wow', 'rush', 'parry']);
 
 const rooms = new Map<string, Map<string, PlayerState>>();
 const roomForceBroadcast = new Set<string>();
@@ -62,7 +88,7 @@ function sanitizeRoom(raw: unknown): string {
 
 function sanitizeNick(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback;
-  const cleaned = raw.trim().replace(/\s+/g, ' ').slice(0, 16);
+  const cleaned = raw.trim().replace(/[\r\n\t<>]/g, '').replace(/\s+/g, ' ').slice(0, 16);
   return cleaned || fallback;
 }
 
@@ -72,11 +98,106 @@ function sanitizeSkin(raw: unknown): string {
   return cleaned || 'cube';
 }
 
+function sanitizeWeapon(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 16);
+  if (!cleaned) return null;
+  return VALID_WEAPONS.has(cleaned) ? cleaned : null;
+}
+
+function sanitizeEmote(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().toLowerCase();
+  return VALID_EMOTES.has(cleaned) ? cleaned : null;
+}
+
+function sanitizeColor(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return /^#[0-9a-fA-F]{3,6}$/.test(trimmed) ? trimmed : undefined;
+}
+
 function clampFinite(raw: unknown, min: number, max: number, fallback: number): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return fallback;
   if (raw < min) return min;
   if (raw > max) return max;
   return Math.round(raw * 1000) / 1000;
+}
+
+function serializePlayer(p: PlayerState): Record<string, unknown> {
+  return {
+    id: p.id,
+    nick: p.nick,
+    skin: p.skin,
+    x: p.x,
+    y: p.y,
+    z: p.z,
+    vx: p.vx,
+    vz: p.vz,
+    rot: p.rot,
+    hp: p.hp,
+    maxHp: p.maxHp,
+    weapon: p.weapon,
+    dead: p.dead,
+    kills: p.kills,
+    deaths: p.deaths,
+    score: p.score,
+  };
+}
+
+function recordPlayerDeath(
+  roomMap: Map<string, PlayerState>,
+  victim: PlayerState,
+  explicitKillerId: unknown,
+  explicitWeapon: unknown,
+  ts: number,
+): void {
+  victim.deaths += 1;
+  let killerId: string | null =
+    typeof explicitKillerId === 'string' && explicitKillerId !== victim.id
+      ? explicitKillerId.slice(0, 40)
+      : null;
+  let killerNick: string | null = null;
+  let weapon = sanitizeWeapon(explicitWeapon);
+
+  if (!killerId && victim.lastHitBy && victim.lastHitBy !== victim.id && ts - victim.lastHitAt <= 9000) {
+    killerId = victim.lastHitBy;
+    killerNick = victim.lastHitNick;
+    if (!weapon) weapon = victim.lastHitWeapon;
+  }
+
+  if (killerId) {
+    const killer = roomMap.get(killerId);
+    if (killer && killer.id !== victim.id) {
+      killer.kills += 1;
+      killer.score += 100;
+      killer.dirty = true;
+      killerNick = killer.nick;
+      if (!weapon) weapon = killer.weapon;
+    }
+  }
+
+  victim.lastHitBy = null;
+  victim.lastHitNick = null;
+  victim.lastHitWeapon = null;
+  victim.lastHitAt = 0;
+
+  const killFeedMsg = JSON.stringify({
+    type: 'kill_feed',
+    killerId,
+    killerNick,
+    victimId: victim.id,
+    victimNick: victim.nick,
+    weapon: weapon || 'fist',
+    t: ts,
+  });
+  for (const peer of roomMap.values()) {
+    if (peer.ws.readyState === WebSocket.OPEN && peer.ws.bufferedAmount < 65536) {
+      peer.ws.send(killFeedMsg);
+    }
+  }
+  roomForceBroadcast.add(victim.room);
 }
 
 function removeFromRoom(session: PlayerState): void {
@@ -126,21 +247,7 @@ function joinRoom(session: PlayerState, nextRoom: string): void {
   const snapshotPlayers: Array<Record<string, unknown>> = [];
   for (const peer of roomMap.values()) {
     if (peer.id === session.id) continue;
-    snapshotPlayers.push({
-      id: peer.id,
-      nick: peer.nick,
-      skin: peer.skin,
-      x: peer.x,
-      y: peer.y,
-      z: peer.z,
-      vx: peer.vx,
-      vz: peer.vz,
-      rot: peer.rot,
-      hp: peer.hp,
-      maxHp: peer.maxHp,
-      weapon: peer.weapon,
-      dead: peer.dead,
-    });
+    snapshotPlayers.push(serializePlayer(peer));
   }
   if (session.ws.readyState === WebSocket.OPEN) {
     session.ws.send(JSON.stringify({type: 'world_state', t: Date.now(), players: snapshotPlayers}));
@@ -149,17 +256,7 @@ function joinRoom(session: PlayerState, nextRoom: string): void {
   // Notify peers immediately
   const joinedMsg = JSON.stringify({
     type: 'player_joined',
-    id: session.id,
-    nick: session.nick,
-    skin: session.skin,
-    x: session.x,
-    y: session.y,
-    z: session.z,
-    rot: session.rot,
-    hp: session.hp,
-    maxHp: session.maxHp,
-    weapon: session.weapon,
-    dead: session.dead,
+    ...serializePlayer(session),
   });
   for (const peer of roomMap.values()) {
     if (peer.id !== session.id && peer.ws.readyState === WebSocket.OPEN) {
@@ -186,21 +283,7 @@ function broadcastRoomTick(): void {
     const playersList: Array<Record<string, unknown>> = [];
     for (const p of roomMap.values()) {
       p.dirty = false;
-      playersList.push({
-        id: p.id,
-        nick: p.nick,
-        skin: p.skin,
-        x: p.x,
-        y: p.y,
-        z: p.z,
-        vx: p.vx,
-        vz: p.vz,
-        rot: p.rot,
-        hp: p.hp,
-        maxHp: p.maxHp,
-        weapon: p.weapon,
-        dead: p.dead,
-      });
+      playersList.push(serializePlayer(p));
     }
 
     const payload = JSON.stringify({
@@ -269,6 +352,11 @@ async function startServer(): Promise<void> {
     });
   });
 
+  const httpServer = http.createServer(app);
+  httpServer.on('connection', (socket) => {
+    socket.setNoDelay(true);
+  });
+
   if (IS_PROD) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
@@ -278,16 +366,16 @@ async function startServer(): Promise<void> {
   } else {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
-      server: {middlewareMode: true, allowedHosts: true},
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : true,
+        ws: {server: httpServer},
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
-
-  const httpServer = http.createServer(app);
-  httpServer.on('connection', (socket) => {
-    socket.setNoDelay(true);
-  });
 
   const wss = new WebSocketServer({
     noServer: true,
@@ -298,7 +386,7 @@ async function startServer(): Promise<void> {
   httpServer.on('upgrade', (request, socket, head) => {
     const urlPath = (request.url || '/').split('?')[0];
     const wsProto = String(request.headers['sec-websocket-protocol'] || '');
-    if (wsProto.includes('vite-hmr')) {
+    if (wsProto.includes('vite-hmr') || wsProto.includes('vite-ping')) {
       return;
     }
     if (urlPath !== '/ws' && urlPath !== '/') {
@@ -333,6 +421,15 @@ async function startServer(): Promise<void> {
       maxHp: 100,
       weapon: null,
       dead: false,
+      kills: 0,
+      deaths: 0,
+      score: 0,
+      lastHitBy: null,
+      lastHitNick: null,
+      lastHitWeapon: null,
+      lastHitAt: 0,
+      lastEmoteAt: 0,
+      lastActionAt: 0,
       dirty: false,
       lastUpdateAt: now,
       lastPingAt: now,
@@ -369,11 +466,13 @@ async function startServer(): Promise<void> {
         if (typeof msg.hp === 'number') session.hp = clampFinite(msg.hp, 0, 1000, session.hp);
         if (typeof msg.maxHp === 'number') session.maxHp = clampFinite(msg.maxHp, 1, 1000, session.maxHp);
         if (typeof msg.dead === 'boolean') session.dead = msg.dead;
+        if (msg.weapon !== undefined) session.weapon = sanitizeWeapon(msg.weapon);
         joinRoom(session, targetRoom);
         return;
       }
 
       if (t === 'move' || t === 'state') {
+        const wasDead = session.dead;
         const dt = Math.max(0.008, (ts - session.lastUpdateAt) / 1000);
         const nx = clampFinite(msg.x, -64, 64, session.x);
         const ny = clampFinite(msg.y, -4, 16, session.y);
@@ -404,16 +503,65 @@ async function startServer(): Promise<void> {
         session.skin = sanitizeSkin(msg.skin ?? session.skin);
         if (typeof msg.hp === 'number') session.hp = clampFinite(msg.hp, 0, 1000, session.hp);
         if (typeof msg.maxHp === 'number') session.maxHp = clampFinite(msg.maxHp, 1, 1000, session.maxHp);
-        if (msg.weapon === null || typeof msg.weapon === 'string') {
-          session.weapon = typeof msg.weapon === 'string' ? msg.weapon.slice(0, 20) : null;
+        if (msg.weapon !== undefined) {
+          session.weapon = sanitizeWeapon(msg.weapon);
         }
         if (typeof msg.dead === 'boolean') session.dead = msg.dead;
         session.lastUpdateAt = ts;
         session.dirty = true;
+
+        if (!wasDead && session.dead) {
+          const roomMap = rooms.get(session.room);
+          if (roomMap) {
+            recordPlayerDeath(roomMap, session, msg.killerId, msg.killWeapon, ts);
+          }
+        }
+        return;
+      }
+
+      if (t === 'respawn') {
+        session.dead = false;
+        session.hp = session.maxHp;
+        session.lastHitBy = null;
+        session.lastHitNick = null;
+        session.lastHitWeapon = null;
+        session.lastHitAt = 0;
+        if (typeof msg.x === 'number') session.x = clampFinite(msg.x, -64, 64, session.x);
+        if (typeof msg.y === 'number') session.y = clampFinite(msg.y, -4, 16, 0.5);
+        if (typeof msg.z === 'number') session.z = clampFinite(msg.z, -64, 64, session.z);
+        if (typeof msg.rot === 'number') session.rot = clampFinite(msg.rot, -100, 100, session.rot);
+        session.vx = 0;
+        session.vz = 0;
+        session.dirty = true;
+        roomForceBroadcast.add(session.room);
+        return;
+      }
+
+      if (t === 'emote') {
+        if (ts - session.lastEmoteAt < 500) return;
+        const emote = sanitizeEmote(msg.emote);
+        if (!emote) return;
+        session.lastEmoteAt = ts;
+        const roomMap = rooms.get(session.room);
+        if (!roomMap) return;
+        const out = JSON.stringify({
+          type: 'emote',
+          id: session.id,
+          nick: session.nick,
+          emote,
+          t: ts,
+        });
+        for (const peer of roomMap.values()) {
+          if (peer.id !== session.id && peer.ws.readyState === WebSocket.OPEN) {
+            peer.ws.send(out);
+          }
+        }
         return;
       }
 
       if (t === 'action' || t === 'shot' || t === 'hit') {
+        if (ts - session.lastActionAt < 40) return;
+        session.lastActionAt = ts;
         const roomMap = rooms.get(session.room);
         if (!roomMap) return;
         const relay: Record<string, unknown> = {
@@ -423,7 +571,7 @@ async function startServer(): Promise<void> {
           nick: session.nick,
         };
         if (t === 'action') {
-          relay.action = typeof msg.action === 'string' ? msg.action.slice(0, 24) : 'hit';
+          relay.action = typeof msg.action === 'string' ? msg.action.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) : 'hit';
         } else if (t === 'shot') {
           relay.x = clampFinite(msg.x, -64, 64, session.x);
           relay.z = clampFinite(msg.z, -64, 64, session.z);
@@ -431,9 +579,25 @@ async function startServer(): Promise<void> {
           relay.dz = clampFinite(msg.dz, -2, 2, 1);
           relay.sp = clampFinite(msg.sp, 1, 60, 20);
           relay.dmg = clampFinite(msg.dmg, 1, 200, 15);
+          relay.range = clampFinite(msg.range, 1, 60, 14);
+          const wk = sanitizeWeapon(msg.key);
+          if (wk) relay.key = wk;
+          const col = sanitizeColor(msg.col);
+          if (col) relay.col = col;
         } else if (t === 'hit') {
-          relay.targetId = typeof msg.targetId === 'string' ? msg.targetId.slice(0, 40) : '';
-          relay.dmg = clampFinite(msg.dmg, 1, 200, 15);
+          const targetId = typeof msg.targetId === 'string' ? msg.targetId.slice(0, 40) : '';
+          const dmg = clampFinite(msg.dmg, 1, 200, 15);
+          const weapon = sanitizeWeapon(msg.weapon) || session.weapon;
+          relay.targetId = targetId;
+          relay.dmg = dmg;
+          if (weapon) relay.weapon = weapon;
+          const target = roomMap.get(targetId);
+          if (target && target.id !== session.id && !target.dead) {
+            target.lastHitBy = session.id;
+            target.lastHitNick = session.nick;
+            target.lastHitWeapon = weapon;
+            target.lastHitAt = ts;
+          }
         }
         const out = JSON.stringify(relay);
         for (const peer of roomMap.values()) {

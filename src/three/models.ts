@@ -11,6 +11,9 @@ export interface AnimState {
   idleT: number;
   atk: number;
   atkDir: number;
+  blockT?: number;
+  airY?: number;
+  heading?: number;
 }
 
 export interface OrbitEntry {
@@ -27,9 +30,16 @@ export interface FighterRig {
   headGroup: THREE.Group;
   armLGroup: THREE.Group;
   armRGroup: THREE.Group;
+  armLElbow: THREE.Group;
+  armRElbow: THREE.Group;
   legLGroup: THREE.Group;
   legRGroup: THREE.Group;
+  legLKnee: THREE.Group;
+  legRKnee: THREE.Group;
   capeGroup: THREE.Group | null;
+  capeSegments: THREE.Group[];
+  lastHeading: number;
+  capeTurnLag: number;
   weaponMount: THREE.Group;
   orbits: OrbitEntry[];
   tintMaterials: THREE.MeshStandardMaterial[];
@@ -45,6 +55,106 @@ export interface FighterRig {
   isBoss: boolean;
   currentWeapon: string | null;
   weaponGroup: THREE.Group | null;
+}
+
+export const sharedShaderTime = { value: 0 };
+
+let _lavaPadMat: THREE.ShaderMaterial | null = null;
+let _frostPadMat: THREE.ShaderMaterial | null = null;
+let _portalCoreMat: THREE.ShaderMaterial | null = null;
+
+function getAnimatedPropMat(kind: 'lava' | 'frost' | 'portal'): THREE.ShaderMaterial {
+  if (kind === 'lava') {
+    if (_lavaPadMat) return _lavaPadMat;
+    _lavaPadMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: sharedShaderTime },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          p.y += sin(p.x * 5.5 + uTime * 3.8) * cos(p.z * 5.5 - uTime * 3.1) * 0.014;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          float w = sin(p.x * 8.0 + uTime * 2.6) * cos(p.y * 8.0 - uTime * 2.1)
+                  + sin(r * 12.0 - uTime * 3.8) * 0.5;
+          float crack = smoothstep(-0.25, 0.75, w);
+          vec3 crust = vec3(0.45, 0.09, 0.03);
+          vec3 magma = vec3(1.15, 0.42, 0.06);
+          vec3 hot = vec3(1.35, 0.92, 0.25);
+          vec3 col = mix(crust, magma, crack);
+          col = mix(col, hot, smoothstep(0.65, 1.15, w) * (1.0 - r * 0.35));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    return _lavaPadMat;
+  }
+  if (kind === 'frost') {
+    if (_frostPadMat) return _frostPadMat;
+    _frostPadMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: sharedShaderTime },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float c1 = sin(p.x * 10.0 + uTime * 1.9) * cos(p.y * 10.0 - uTime * 1.5);
+          float c2 = sin((p.x - p.y) * 14.0 - uTime * 2.4);
+          float glint = smoothstep(0.4, 1.15, c1 + c2 * 0.55);
+          vec3 iceBase = vec3(0.32, 0.76, 0.98);
+          vec3 iceSpec = vec3(0.92, 0.99, 1.25);
+          vec3 col = mix(iceBase, iceSpec, glint * 0.72);
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    return _frostPadMat;
+  }
+  if (_portalCoreMat) return _portalCoreMat;
+  _portalCoreMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: sharedShaderTime },
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        float a = atan(p.y, p.x);
+        float swirl = sin(a * 4.0 + r * 10.0 - uTime * 5.2) * 0.5 + 0.5;
+        float ring = exp(-abs(r - 0.55) * 5.5);
+        float mask = smoothstep(1.0, 0.15, r);
+        vec3 col = mix(vec3(0.42, 0.25, 1.15), vec3(0.35, 0.98, 1.25), swirl * 0.7 + ring * 0.5);
+        gl_FragColor = vec4(col, mask * (0.45 + 0.45 * swirl));
+      }
+    `,
+  });
+  return _portalCoreMat;
 }
 
 const geoCache = new Map<string, THREE.BufferGeometry>();
@@ -417,6 +527,145 @@ function addStylizedFace(
   }
 }
 
+function pushTri(
+  arr: number[],
+  a: [number, number, number],
+  b: [number, number, number],
+  c: [number, number, number],
+): void {
+  arr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+}
+
+function pushQuad(
+  arr: number[],
+  a: [number, number, number],
+  b: [number, number, number],
+  c: [number, number, number],
+  d: [number, number, number],
+): void {
+  pushTri(arr, a, b, c);
+  pushTri(arr, a, c, d);
+}
+
+function getSwordBladeGeo(): THREE.BufferGeometry {
+  const key = 'sw_faceted_blade_v2';
+  let g = geoCache.get(key);
+  if (g) return g;
+
+  const stations = [
+    { z: 0.05, h: 0.088, t: 0.03 },
+    { z: 0.16, h: 0.084, t: 0.028 },
+    { z: 0.54, h: 0.072, t: 0.023 },
+    { z: 0.84, h: 0.054, t: 0.017 },
+  ];
+  const tip: [number, number, number] = [0, 0, 1.08];
+  const pos: number[] = [];
+
+  for (let i = 0; i < stations.length - 1; i++) {
+    const s0 = stations[i];
+    const s1 = stations[i + 1];
+    const Top0: [number, number, number] = [0, s0.h, s0.z];
+    const Bot0: [number, number, number] = [0, -s0.h, s0.z];
+    const R0: [number, number, number] = [s0.t, 0, s0.z];
+    const L0: [number, number, number] = [-s0.t, 0, s0.z];
+
+    const Top1: [number, number, number] = [0, s1.h, s1.z];
+    const Bot1: [number, number, number] = [0, -s1.h, s1.z];
+    const R1: [number, number, number] = [s1.t, 0, s1.z];
+    const L1: [number, number, number] = [-s1.t, 0, s1.z];
+
+    pushQuad(pos, R0, Top0, Top1, R1);
+    pushQuad(pos, Bot0, R0, R1, Bot1);
+    pushQuad(pos, Top0, L0, L1, Top1);
+    pushQuad(pos, L0, Bot0, Bot1, L1);
+  }
+
+  const sLast = stations[stations.length - 1];
+  const TopL: [number, number, number] = [0, sLast.h, sLast.z];
+  const BotL: [number, number, number] = [0, -sLast.h, sLast.z];
+  const RL: [number, number, number] = [sLast.t, 0, sLast.z];
+  const LL: [number, number, number] = [-sLast.t, 0, sLast.z];
+  pushTri(pos, RL, TopL, tip);
+  pushTri(pos, BotL, RL, tip);
+  pushTri(pos, TopL, LL, tip);
+  pushTri(pos, LL, BotL, tip);
+
+  const s0 = stations[0];
+  pushTri(pos, [s0.t, 0, s0.z], [0, -s0.h, s0.z], [0, s0.h, s0.z]);
+  pushTri(pos, [-s0.t, 0, s0.z], [0, s0.h, s0.z], [0, -s0.h, s0.z]);
+
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  geoCache.set(key, g);
+  return g;
+}
+
+function getKnifeBladeGeo(): THREE.BufferGeometry {
+  const key = 'knife_faceted_blade_v2';
+  let g = geoCache.get(key);
+  if (g) return g;
+
+  const stations = [
+    { z: 0.03, yTop: 0.056, tSpine: 0.015, yMid: 0.014, tMid: 0.016, yBot: -0.026 },
+    { z: 0.09, yTop: 0.056, tSpine: 0.015, yMid: 0.014, tMid: 0.016, yBot: -0.068 },
+    { z: 0.34, yTop: 0.056, tSpine: 0.013, yMid: 0.018, tMid: 0.014, yBot: -0.065 },
+    { z: 0.48, yTop: 0.04, tSpine: 0.009, yMid: 0.018, tMid: 0.01, yBot: -0.038 },
+  ];
+  const tip: [number, number, number] = [0, 0.016, 0.65];
+  const pos: number[] = [];
+
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = stations[i];
+    const b = stations[i + 1];
+    const stRa: [number, number, number] = [a.tSpine, a.yTop, a.z];
+    const stLa: [number, number, number] = [-a.tSpine, a.yTop, a.z];
+    const mRa: [number, number, number] = [a.tMid, a.yMid, a.z];
+    const mLa: [number, number, number] = [-a.tMid, a.yMid, a.z];
+    const ba: [number, number, number] = [0, a.yBot, a.z];
+
+    const stRb: [number, number, number] = [b.tSpine, b.yTop, b.z];
+    const stLb: [number, number, number] = [-b.tSpine, b.yTop, b.z];
+    const mRb: [number, number, number] = [b.tMid, b.yMid, b.z];
+    const mLb: [number, number, number] = [-b.tMid, b.yMid, b.z];
+    const bb: [number, number, number] = [0, b.yBot, b.z];
+
+    pushQuad(pos, stRa, stLa, stLb, stRb); // spine top
+    pushQuad(pos, mRa, stRa, stRb, mRb); // upper right flat
+    pushQuad(pos, ba, mRa, mRb, bb); // lower right bevel
+    pushQuad(pos, stLa, mLa, mLb, stLb); // upper left flat
+    pushQuad(pos, mLa, ba, bb, mLb); // lower left bevel
+  }
+
+  const sL = stations[stations.length - 1];
+  const stRL: [number, number, number] = [sL.tSpine, sL.yTop, sL.z];
+  const stLL: [number, number, number] = [-sL.tSpine, sL.yTop, sL.z];
+  const mRL: [number, number, number] = [sL.tMid, sL.yMid, sL.z];
+  const mLL: [number, number, number] = [-sL.tMid, sL.yMid, sL.z];
+  const bL: [number, number, number] = [0, sL.yBot, sL.z];
+  pushTri(pos, stRL, stLL, tip);
+  pushTri(pos, mRL, stRL, tip);
+  pushTri(pos, bL, mRL, tip);
+  pushTri(pos, stLL, mLL, tip);
+  pushTri(pos, mLL, bL, tip);
+
+  const f = stations[0];
+  const stRf: [number, number, number] = [f.tSpine, f.yTop, f.z];
+  const stLf: [number, number, number] = [-f.tSpine, f.yTop, f.z];
+  const mRf: [number, number, number] = [f.tMid, f.yMid, f.z];
+  const mLf: [number, number, number] = [-f.tMid, f.yMid, f.z];
+  const bf: [number, number, number] = [0, f.yBot, f.z];
+  pushTri(pos, stLf, stRf, mRf);
+  pushTri(pos, stLf, mRf, mLf);
+  pushTri(pos, mLf, mRf, bf);
+
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  geoCache.set(key, g);
+  return g;
+}
+
 // ================= REALISTIC WEAPONS, PICKUPS & TURRET =================
 export function buildWeaponGroup(key: string): THREE.Group {
   const g = new THREE.Group();
@@ -428,48 +677,40 @@ export function buildWeaponGroup(key: string): THREE.Group {
   const mLeather = getSharedMat(C_LEATHER, { roughness: 0.72, metalness: 0.05 });
 
   if (key === 'sword') {
-    // Tapered double-edged Extrude blade + central fuller + crossguard + lathe grip + pommel jewel
-    const bladeGeo = getExtrudeShapeGeo(
-      'sw_blade',
-      (s) => {
-        s.moveTo(-0.072, 0);
-        s.lineTo(0.072, 0);
-        s.lineTo(0.055, 0.72);
-        s.lineTo(0, 0.94);
-        s.lineTo(-0.055, 0.72);
-        s.closePath();
-      },
-      0.026,
-      0.012,
-      false,
-    );
-    const blade = addPart(g, bladeGeo, mSteel, 0, 0, 0.06, Math.PI * 0.5, 0, 0);
-    blade.rotation.set(Math.PI * 0.5, 0, Math.PI * 0.5);
-    // Glowing fuller channel
+    // Faceted 4-bevel diamond cross-section longsword blade + runic fuller + edge-aligned swept crossguard + ribbed grip + faceted pommel
+    addPart(g, getSwordBladeGeo(), mBladeEdge, 0, 0, 0);
+    // Inlaid glowing azure fuller rib along both blade faces
     addPart(
       g,
-      getBoxGeo(0.036, 0.046, 0.66),
-      getSharedMat([115, 222, 255], { roughness: 0.18, emissive: [85, 205, 255], emissiveIntensity: 1.25 }),
+      getBevelBoxGeo(0.054, 0.028, 0.54, 0.006),
+      getSharedMat([115, 222, 255], { roughness: 0.16, emissive: [85, 205, 255], emissiveIntensity: 1.25 }),
       0,
       0,
-      0.42,
+      0.38,
     );
-    // Swept crossguard
-    addPart(g, getBevelBoxGeo(0.08, 0.46, 0.09, 0.02), mGold, 0, 0, 0.04, 0, 0, Math.PI * 0.5);
-    addPart(g, getSphereGeo(0.052, 10, 8), mGold, 0.24, 0, 0.04);
-    addPart(g, getSphereGeo(0.052, 10, 8), mGold, -0.24, 0, 0.04);
-    // Ribbed leather grip
-    const gripGeo = getLatheGeo('sw_grip', [
-      [0.048, -0.15],
-      [0.036, -0.07],
-      [0.045, 0],
-      [0.036, 0.07],
-      [0.048, 0.15],
+    // Central guard housing + swept quillons aligned with the cutting edges (±Y)
+    addPart(g, getBevelBoxGeo(0.098, 0.18, 0.075, 0.02), mGold, 0, 0, 0.035);
+    addPart(g, getBevelBoxGeo(0.068, 0.18, 0.058, 0.015), mGold, 0, 0.15, 0.068, -0.32, 0, 0);
+    addPart(g, getBevelBoxGeo(0.068, 0.18, 0.058, 0.015), mGold, 0, -0.15, 0.068, 0.32, 0, 0);
+    addPart(g, getSphereGeo(0.044, 10, 8), mGold, 0, 0.23, 0.098);
+    addPart(g, getSphereGeo(0.044, 10, 8), mGold, 0, -0.23, 0.098);
+    // Inset sapphire gems on both sides of the crossguard
+    const sapMat = getSharedMat([80, 195, 255], { emissive: [60, 175, 255], emissiveIntensity: 1.15 });
+    addPart(g, getSphereGeo(0.034, 8, 6), sapMat, 0.048, 0, 0.038);
+    addPart(g, getSphereGeo(0.034, 8, 6), sapMat, -0.048, 0, 0.038);
+    // Ribbed leather grip + golden ferrule rings
+    const gripGeo = getLatheGeo('sw_grip_v2', [
+      [0.046, -0.13],
+      [0.036, -0.065],
+      [0.044, 0],
+      [0.036, 0.065],
+      [0.046, 0.13],
     ], 12);
-    addPart(g, gripGeo, mLeather, 0, 0, -0.15, Math.PI * 0.5, 0, 0);
-    // Faceted pommel + sapphire inset
-    addPart(g, getOctaGeo(0.072, 0.85), mGold, 0, 0, -0.34);
-    addPart(g, getSphereGeo(0.038, 8, 6), getSharedMat([80, 195, 255], { emissive: [60, 175, 255], emissiveIntensity: 1.1 }), 0, 0.045, 0.04);
+    addPart(g, gripGeo, mLeather, 0, 0, -0.125, Math.PI * 0.5, 0, 0);
+    addPart(g, getCylGeo(0.05, 0.05, 0.026, 12), mGold, 0, 0, -0.125, Math.PI * 0.5, 0, 0);
+    // Stepped golden collar + faceted octagonal pommel
+    addPart(g, getCylGeo(0.064, 0.048, 0.05, 8), mGold, 0, 0, -0.275, Math.PI * 0.5, 0, 0);
+    addPart(g, getOctaGeo(0.068, 0.85), mGold, 0, 0, -0.335);
   } else if (key === 'bat') {
     // Realistic Lathe turned hardwood bat with flared knob, leather grip wrap & studded steel band
     const batGeo = getLatheGeo('bat_body', [
@@ -490,25 +731,21 @@ export function buildWeaponGroup(key: string): THREE.Group {
       addPart(g, getConeGeo(0.025, 0.07, 5), mSteel, Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.55, 0, 0, a - Math.PI * 0.5);
     }
   } else if (key === 'knife') {
-    // Tactical clip-point Bowie knife with spine fuller, brass guard & dark wood grip
-    const kBlade = getExtrudeShapeGeo(
-      'knife_blade',
-      (s) => {
-        s.moveTo(-0.05, 0);
-        s.lineTo(0.06, 0);
-        s.lineTo(0.068, 0.34);
-        s.lineTo(0.015, 0.54);
-        s.lineTo(-0.045, 0.42);
-        s.closePath();
-      },
-      0.018,
-      0.008,
-      false,
-    );
-    addPart(g, kBlade, mBladeEdge, 0, 0.02, 0.02, Math.PI * 0.5, 0, Math.PI * 0.5);
-    addPart(g, getBevelBoxGeo(0.055, 0.18, 0.048, 0.01), mGold, 0, 0.01, 0.01);
-    addPart(g, getBevelBoxGeo(0.048, 0.088, 0.26, 0.014), mWood, 0, -0.01, -0.14);
-    addPart(g, getCylGeo(0.03, 0.03, 0.055, 8), mGold, 0, -0.01, -0.26, 0, 0, Math.PI * 0.5);
+    // Sculpted Bowie tactical combat knife: centered 5-facet bevel blade, fuller groove, asymmetric combat guard & riveted ergonomic grip
+    addPart(g, getKnifeBladeGeo(), mBladeEdge, 0, 0, 0);
+    // Darkened fuller groove strip along upper flat
+    addPart(g, getBoxGeo(0.034, 0.015, 0.26), mDark, 0, 0.035, 0.21);
+    // Asymmetric brass combat crossguard (longer lower finger guard) + bolster
+    addPart(g, getBevelBoxGeo(0.068, 0.165, 0.036, 0.009), mGold, 0, -0.012, 0.012);
+    addPart(g, getBevelBoxGeo(0.046, 0.102, 0.032, 0.008), mGold, 0, 0.006, 0.032);
+    // Ergonomic walnut handle + leather grip wrap + twin brass rivets
+    addPart(g, getBevelBoxGeo(0.048, 0.092, 0.24, 0.016), mWood, 0, -0.004, -0.125);
+    addPart(g, getBevelBoxGeo(0.052, 0.084, 0.135, 0.014), mLeather, 0, -0.004, -0.125);
+    addPart(g, getCylGeo(0.012, 0.012, 0.056, 8), mGold, 0, -0.004, -0.065, 0, 0, Math.PI * 0.5);
+    addPart(g, getCylGeo(0.012, 0.012, 0.056, 8), mGold, 0, -0.004, -0.185, 0, 0, Math.PI * 0.5);
+    // Flared brass pommel cap & tapered butt spike
+    addPart(g, getBevelBoxGeo(0.056, 0.102, 0.048, 0.012), mGold, 0, -0.004, -0.262);
+    addPart(g, getConeGeo(0.025, 0.052, 6), mGold, 0, -0.004, -0.305, -Math.PI * 0.5, 0, 0);
   } else if (key === 'axe') {
     // Forged bearded battle axe with iron shaft socket, curved crescent blade & pommel spike
     addPart(g, getCylGeo(0.038, 0.045, 0.96, 12), mWood, 0, 0, 0.04, Math.PI * 0.5, 0, 0);
@@ -752,6 +989,17 @@ export function buildWeaponGroup(key: string): THREE.Group {
       0.04,
       0,
     );
+  } else if (key === 'shard') {
+    const shardMat = getSharedMat([188, 122, 255], {
+      roughness: 0.08,
+      clearcoat: 1,
+      flatShading: true,
+      emissive: [148, 76, 248],
+      emissiveIntensity: 1.2,
+    });
+    addPart(g, getOctaGeo(0.24, 1.45), shardMat, 0, 0.06, 0);
+    addPart(g, getOctaGeo(0.13, 1.3), shardMat, 0.19, -0.04, 0.08, 0.24, 0, -0.35);
+    addPart(g, getOctaGeo(0.11, 1.25), shardMat, -0.17, -0.05, -0.08, -0.2, 0, 0.32);
   } else if (key === 'heal') {
     addPart(g, getBevelBoxGeo(0.54, 0.38, 0.5, 0.05), mWhiteMat(), 0, 0, 0);
     addPart(g, getBevelBoxGeo(0.24, 0.06, 0.08, 0.015), mSteel, 0, 0.21, 0);
@@ -805,6 +1053,33 @@ export function buildWeaponGroup(key: string): THREE.Group {
     addPart(g, getCylGeo(0.082, 0.082, 0.14, 12), mDark, 0, 0.54, 0.64, Math.PI * 0.5, 0, 0);
     addPart(g, getBevelBoxGeo(0.18, 0.22, 0.22, 0.03), getSharedMat([84, 105, 62], { roughness: 0.65 }), -0.26, 0.52, 0.02);
     addPart(g, getSphereGeo(0.09, 10, 8), getSharedMat([90, 235, 255], { emissive: [75, 225, 255], emissiveIntensity: 1.6 }), 0, 0.74, 0.12);
+  } else if (key === 'ench_fire' || key === 'ench_frost' || key === 'ench_volt' || key === 'ench_heavy') {
+    const col: [number, number, number] =
+      key === 'ench_fire'
+        ? [255, 118, 36]
+        : key === 'ench_frost'
+          ? [96, 228, 255]
+          : key === 'ench_volt'
+            ? [255, 230, 72]
+            : [255, 86, 118];
+    const emi: [number, number, number] =
+      key === 'ench_fire'
+        ? [255, 78, 18]
+        : key === 'ench_frost'
+          ? [60, 200, 255]
+          : key === 'ench_volt'
+            ? [255, 205, 40]
+            : [220, 48, 86];
+    const orbMat = getSharedMat(col, {
+      roughness: 0.12,
+      clearcoat: 1,
+      flatShading: true,
+      emissive: emi,
+      emissiveIntensity: 1.55,
+    });
+    addPart(g, getOctaGeo(0.24, 1.55), orbMat, 0, 0.06, 0);
+    addPart(g, getTorusGeo(0.32, 0.032, 6, 18), mGold, 0, 0.05, 0, Math.PI * 0.36, 0.25, 0);
+    addPart(g, getTorusGeo(0.28, 0.024, 6, 16), orbMat, 0, 0.05, 0, -Math.PI * 0.34, -0.25, 0);
   } else {
     // Armored brawler gauntlet fallback
     addPart(g, getBevelBoxGeo(0.24, 0.2, 0.26, 0.06), getSharedMat([230, 185, 146], { roughness: 0.62 }), 0, 0, 0.04);
@@ -1159,6 +1434,79 @@ export function buildDecoGroup(type: string): THREE.Group {
   return g;
 }
 
+export function buildPropGroup(type: string): THREE.Group {
+  const g = new THREE.Group();
+  const mDark = getSharedMat([48, 52, 66], { roughness: 0.55, metalness: 0.45 });
+  const mSteel = getSharedMat([148, 162, 188], { roughness: 0.28, metalness: 0.78 });
+  const mGold = getSharedMat(C_GOLD, { roughness: 0.22, metalness: 0.85 });
+
+  if (type === 'expbarrel') {
+    const redMat = getSharedMat([212, 42, 42], { roughness: 0.48, metalness: 0.18 });
+    const warnMat = getSharedMat([255, 208, 42], {
+      roughness: 0.35,
+      emissive: [220, 140, 20],
+      emissiveIntensity: 0.42,
+    });
+    const fuseMat = getSharedMat([255, 110, 30], { emissive: [255, 85, 20], emissiveIntensity: 1.65 });
+    addPart(g, getCylGeo(0.42, 0.4, 0.94, 12), redMat, 0, 0.47, 0);
+    addPart(g, getCylGeo(0.435, 0.435, 0.16, 12), warnMat, 0, 0.48, 0);
+    addPart(g, getTorusGeo(0.41, 0.036, 6, 16), mDark, 0, 0.16, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getTorusGeo(0.41, 0.036, 6, 16), mDark, 0, 0.8, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getCylGeo(0.11, 0.12, 0.08, 8), mSteel, 0.14, 0.96, 0);
+    addPart(g, getSphereGeo(0.085, 8, 6), fuseMat, -0.1, 1.0, 0.06);
+  } else if (type === 'jumppad') {
+    const cyanGlow = getSharedMat([72, 238, 255], {
+      roughness: 0.18,
+      emissive: [45, 210, 255],
+      emissiveIntensity: 1.55,
+    });
+    addPart(g, getCylGeo(0.74, 0.84, 0.14, 8), mDark, 0, 0.07, 0);
+    addPart(g, getCylGeo(0.58, 0.64, 0.08, 8), mSteel, 0, 0.16, 0);
+    addPart(g, getTorusGeo(0.48, 0.048, 6, 18), cyanGlow, 0, 0.21, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getOctaGeo(0.18, 1.1), cyanGlow, 0, 0.34, 0);
+  } else if (type === 'firepad') {
+    const innerEmber = getSharedMat([255, 215, 75], {
+      emissive: [255, 185, 45],
+      emissiveIntensity: 1.85,
+    });
+    addPart(g, getCylGeo(0.78, 0.86, 0.1, 10), mDark, 0, 0.05, 0);
+    addPart(g, getCylGeo(0.66, 0.68, 0.04, 12), getAnimatedPropMat('lava'), 0, 0.11, 0, 0, 0, 0, false);
+    addPart(g, getConeGeo(0.16, 0.32, 5), innerEmber, -0.22, 0.24, 0.12, 0, 0, 0, false);
+    addPart(g, getConeGeo(0.18, 0.38, 5), innerEmber, 0.18, 0.27, -0.14, 0, 0, 0, false);
+  } else if (type === 'icepad') {
+    const frostMat = getSharedMat([125, 224, 255], {
+      roughness: 0.12,
+      metalness: 0.15,
+      clearcoat: 1,
+      emissive: [65, 185, 245],
+      emissiveIntensity: 1.05,
+    });
+    addPart(g, getCylGeo(0.82, 0.88, 0.08, 8), getSharedMat([65, 118, 162], { roughness: 0.35 }), 0, 0.04, 0);
+    addPart(g, getCylGeo(0.72, 0.74, 0.05, 10), getAnimatedPropMat('frost'), 0, 0.095, 0, 0, 0, 0, false);
+    addPart(g, getOctaGeo(0.12, 1.5), frostMat, -0.34, 0.22, 0.22, 0.2, 0, -0.2);
+    addPart(g, getOctaGeo(0.11, 1.4), frostMat, 0.32, 0.2, -0.24, -0.2, 0, 0.2);
+  } else if (type === 'portal') {
+    const rimMat = getSharedMat([112, 92, 235], {
+      roughness: 0.24,
+      emissive: [95, 72, 245],
+      emissiveIntensity: 1.45,
+    });
+    const coreMat = getSharedMat([92, 245, 255], {
+      roughness: 0.1,
+      emissive: [70, 230, 255],
+      emissiveIntensity: 1.85,
+    });
+    addPart(g, getCylGeo(0.76, 0.86, 0.14, 12), mDark, 0, 0.07, 0);
+    addPart(g, getTorusGeo(0.62, 0.06, 8, 22), mGold, 0, 0.14, 0, Math.PI * 0.5, 0, 0);
+    addPart(g, getTorusGeo(0.56, 0.07, 8, 22), rimMat, 0, 0.82, 0, 0, 0, 0);
+    const vortexDisc = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), getAnimatedPropMat('portal'));
+    vortexDisc.position.set(0, 0.82, 0);
+    g.add(vortexDisc);
+    addPart(g, getSphereGeo(0.15, 12, 10), coreMat, 0, 0.82, 0);
+  }
+  return g;
+}
+
 // ================= STYLIZED HEROIC CHARACTER RIGS =================
 export function buildFighterRig(
   skinId: string,
@@ -1173,9 +1521,17 @@ export function buildFighterRig(
   const headGroup = new THREE.Group();
   const armLGroup = new THREE.Group();
   const armRGroup = new THREE.Group();
+  const armLElbow = new THREE.Group();
+  const armRElbow = new THREE.Group();
   const legLGroup = new THREE.Group();
   const legRGroup = new THREE.Group();
+  const legLKnee = new THREE.Group();
+  const legRKnee = new THREE.Group();
   const weaponMount = new THREE.Group();
+  armLGroup.add(armLElbow);
+  armRGroup.add(armRElbow);
+  legLGroup.add(legLKnee);
+  legRGroup.add(legRKnee);
   bodyTilt.add(headGroup, armLGroup, armRGroup);
   legsGroup.add(legLGroup, legRGroup);
 
@@ -1246,8 +1602,38 @@ export function buildFighterRig(
 
   const orbits: OrbitEntry[] = [];
   let capeGroup: THREE.Group | null = null;
+  const capeSegments: THREE.Group[] = [];
 
-  // Stylized heroic gauntlets, angled flared shoulder pauldrons & chunky hero boots with sole trim
+  // Helper to build a multi-segment cascading cape or flowing hero scarf for fluid cloth wave
+  const attachFlowingCape = (
+    yTop: number,
+    zBack: number,
+    width: number,
+    segLen: number,
+    rgb: [number, number, number],
+    trimRgb?: [number, number, number],
+  ) => {
+    capeGroup = new THREE.Group();
+    capeGroup.position.set(0, yTop, zBack);
+    bodyTilt.add(capeGroup);
+    const mat = getSharedMat(rgb, { roughness: 0.84 });
+    const trimMat = trimRgb ? getSharedMat(trimRgb, { roughness: 0.65 }) : null;
+    let parentSeg: THREE.Group = capeGroup;
+    for (let k = 0; k < 3; k++) {
+      const seg = new THREE.Group();
+      if (k > 0) seg.position.set(0, -segLen, 0);
+      const w = width * (1 - k * 0.08);
+      addPart(seg, getBevelBoxGeo(w, segLen * 1.06, 0.055, 0.015), mat, 0, -segLen * 0.5, 0);
+      if (trimMat && k === 2) {
+        addPart(seg, getBevelBoxGeo(w + 0.04, 0.06, 0.062, 0.01), trimMat, 0, -segLen + 0.02, 0);
+      }
+      parentSeg.add(seg);
+      capeSegments.push(seg);
+      parentSeg = seg;
+    }
+  };
+
+  // Stylized heroic gauntlets, articulated elbow forearms, angled pauldrons & knee-articulated boots
   const buildStylizedLimbs = (
     ySh: number,
     armSpread: number,
@@ -1275,9 +1661,9 @@ export function buildFighterRig(
     armLGroup.position.set(-armSpread, 0.18, 0);
     armRGroup.position.set(armSpread, 0.18, 0);
     const armDy = ySh - 0.18;
-    for (const [grp, side] of [
-      [armLGroup, -1],
-      [armRGroup, 1],
+    for (const [grp, elbowGrp, side] of [
+      [armLGroup, armLElbow, -1],
+      [armRGroup, armRElbow, 1],
     ] as const) {
       // Swept stylized shoulder pauldron + trim stud
       addPart(
@@ -1292,49 +1678,55 @@ export function buildFighterRig(
         side * -0.14,
       );
       addPart(grp, getSphereGeo(0.055 * limbSc, 7, 5), goldMat, side * 0.11 * limbSc, armDy + 0.04 * limbSc, 0);
-      // Tapered stylized sleeve + armored elbow plate
+      // Upper arm sleeve -> elbow pivot
       addPart(
         grp,
-        getCylGeo(0.085 * limbSc, 0.11 * limbSc, 0.26 * limbSc, 10),
+        getCylGeo(0.088 * limbSc, 0.108 * limbSc, 0.2 * limbSc, 10),
         mainMat,
         0,
-        armDy - 0.17 * limbSc,
-        0.04 * limbSc,
+        armDy - 0.12 * limbSc,
+        0.02 * limbSc,
       );
-      addPart(grp, getBevelBoxGeo(0.14 * limbSc, 0.1 * limbSc, 0.14 * limbSc, 0.02 * limbSc), darkTrim, 0, armDy - 0.18 * limbSc, -0.05 * limbSc);
-      // Chunky heroic gauntlet + cuff band
+      elbowGrp.position.set(0, armDy - 0.18 * limbSc, 0.03 * limbSc);
+      // Articulated forearm: elbow plate + wrist cuff + heroic gauntlet
+      addPart(elbowGrp, getBevelBoxGeo(0.14 * limbSc, 0.1 * limbSc, 0.14 * limbSc, 0.02 * limbSc), darkTrim, 0, 0, -0.05 * limbSc);
       addPart(
-        grp,
+        elbowGrp,
+        getBoxGeo(0.23 * limbSc, 0.055 * limbSc, 0.18 * limbSc),
+        darkTrim,
+        0,
+        -0.06 * limbSc,
+        0.08 * limbSc,
+      );
+      addPart(
+        elbowGrp,
         getBevelBoxGeo(0.23 * limbSc, 0.2 * limbSc, 0.26 * limbSc, 0.055 * limbSc),
         padMat,
         0,
-        armDy - 0.31 * limbSc,
-        0.16 * limbSc,
-      );
-      addPart(
-        grp,
-        getBoxGeo(0.24 * limbSc, 0.05 * limbSc, 0.18 * limbSc),
-        darkTrim,
-        0,
-        armDy - 0.22 * limbSc,
-        0.11 * limbSc,
+        -0.13 * limbSc,
+        0.13 * limbSc,
       );
       if (side === 1) {
-        weaponMount.position.set(0.02 * limbSc, armDy - 0.28 * limbSc, 0.3 * limbSc);
-        grp.add(weaponMount);
+        weaponMount.position.set(0.02 * limbSc, -0.1 * limbSc, 0.27 * limbSc);
+        elbowGrp.add(weaponMount);
       }
     }
 
     legLGroup.position.set(-legSpread, -0.2, 0);
     legRGroup.position.set(legSpread, -0.2, 0);
     const legDy = yFoot + 0.2;
-    for (const grp of [legLGroup, legRGroup]) {
-      addPart(grp, getCylGeo(0.11 * limbSc, 0.13 * limbSc, 0.18 * limbSc, 10), legUpperMat, 0, legDy + 0.1 * limbSc, 0);
-      addPart(grp, getBevelBoxGeo(0.16 * limbSc, 0.09 * limbSc, 0.12 * limbSc, 0.02 * limbSc), padMat, 0, legDy + 0.12 * limbSc, 0.11 * limbSc);
-      addPart(grp, getBevelBoxGeo(0.27 * limbSc, 0.14 * limbSc, 0.37 * limbSc, 0.045 * limbSc), bootMat, 0, legDy, 0.05 * limbSc);
-      // Stylized boot cuff + glowing/colored toe cap
-      addPart(grp, getBoxGeo(0.28 * limbSc, 0.045 * limbSc, 0.11 * limbSc), padMat, 0, legDy - 0.04 * limbSc, 0.2 * limbSc);
-      addPart(grp, getBoxGeo(0.29 * limbSc, 0.036 * limbSc, 0.38 * limbSc), darkTrim, 0, legDy - 0.065 * limbSc, 0.05 * limbSc);
+    for (const [grp, kneeGrp] of [
+      [legLGroup, legLKnee],
+      [legRGroup, legRKnee],
+    ] as const) {
+      // Upper thigh attached to hip pivot
+      addPart(grp, getCylGeo(0.105 * limbSc, 0.128 * limbSc, 0.17 * limbSc, 10), legUpperMat, 0, legDy + 0.12 * limbSc, 0);
+      // Knee pivot below thigh, carrying knee pad + lower shin/boot
+      kneeGrp.position.set(0, legDy + 0.09 * limbSc, 0);
+      addPart(kneeGrp, getBevelBoxGeo(0.16 * limbSc, 0.09 * limbSc, 0.12 * limbSc, 0.02 * limbSc), padMat, 0, 0.02 * limbSc, 0.11 * limbSc);
+      addPart(kneeGrp, getBevelBoxGeo(0.27 * limbSc, 0.14 * limbSc, 0.37 * limbSc, 0.045 * limbSc), bootMat, 0, -0.09 * limbSc, 0.05 * limbSc);
+      addPart(kneeGrp, getBoxGeo(0.28 * limbSc, 0.045 * limbSc, 0.11 * limbSc), padMat, 0, -0.13 * limbSc, 0.2 * limbSc);
+      addPart(kneeGrp, getBoxGeo(0.29 * limbSc, 0.036 * limbSc, 0.38 * limbSc), darkTrim, 0, -0.155 * limbSc, 0.05 * limbSc);
     }
   };
 
@@ -1363,10 +1755,7 @@ export function buildFighterRig(
     addPart(headGroup, hornR, mWhiteMat(), 0, 0, 0);
     addStylizedFace(bodyTilt, 0.5, 0.18, 0.2, 0.96, [255, 72, 62], { mouth: false, browTilt: 0.28 });
 
-    capeGroup = new THREE.Group();
-    capeGroup.position.set(0, 0.24, -0.52);
-    addPart(capeGroup, getBevelBoxGeo(0.96, 1.06, 0.08, 0.02), getSharedMat([140, 26, 48], { roughness: 0.85 }), 0, -0.4, 0);
-    bodyTilt.add(capeGroup);
+    attachFlowingCape(0.24, -0.52, 0.96, 0.35, [140, 26, 48], [248, 198, 66]);
 
     buildStylizedLimbs(0.2, 0.66, -0.45, 0.24, 1.04, [66, 52, 64], goldMat);
     const orbMat = getSharedMat([255, 120, 50], { emissive: [255, 95, 30], emissiveIntensity: 1.65 });
@@ -1406,7 +1795,7 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.45, 0.12, 0.16, 0.78, null, { mouth: true, browTilt: 0.18 });
     buildStylizedLimbs(0.12, 0.58, -0.58, 0.22, 0.86, [35, 95, 128], accentMat);
   } else if (skinId === 'hex') {
-    // Stylized Paladin / Alchemist with belt potion flasks
+    // Stylized Paladin / Alchemist with belt potion flasks + paladin cape
     addPart(bodyTilt, getCylGeo(0.55, 0.57, 0.88, 6), mainMat, 0, 0.09, 0);
     addPart(headGroup, getCylGeo(0.6, 0.6, 0.12, 6), darkTrim, 0, 0.5, 0);
     addPart(headGroup, getCylGeo(0.24, 0.34, 0.2, 6), accentMat, 0, 0.64, 0);
@@ -1416,6 +1805,7 @@ export function buildFighterRig(
     addPart(bodyTilt, getSphereGeo(0.09, 8, 6), getSharedMat([110, 245, 175], { emissive: [75, 225, 140], emissiveIntensity: 0.9 }), -0.48, -0.24, 0.32);
     addPart(bodyTilt, getSphereGeo(0.09, 8, 6), getSharedMat([255, 115, 155], { emissive: [225, 70, 120], emissiveIntensity: 0.9 }), 0.48, -0.24, 0.32);
     addPart(bodyTilt, getOctaGeo(0.13, 1.15), getSharedMat([130, 255, 175], { emissive: [95, 245, 155], emissiveIntensity: 1.4 }), 0, 0.02, 0.51);
+    attachFlowingCape(0.26, -0.54, 0.64, 0.28, scaleRgb(c, 0.55), [248, 198, 66]);
     addStylizedFace(bodyTilt, 0.49, 0.17, 0.18, 0.9, null, { mouth: true, blush: true });
     buildStylizedLimbs(0.16, 0.62, -0.43, 0.22, 0.92, [46, 44, 58], accentMat);
   } else if (skinId === 'cylinder') {
@@ -1448,13 +1838,14 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.39, 0.32, 0.14, 0.82, null, { mouth: true, browTilt: 0.2 });
     buildStylizedLimbs(0.26, 0.54, -0.74, 0.2, 1.0, [78, 82, 98], accentMat);
   } else if (skinId === 'cone') {
-    // Stylized Pyromancer Wizard with wide hat brim + floating fire crystal
+    // Stylized Pyromancer Wizard with wide hat brim + floating fire crystal + flowing mage sash
     addPart(bodyTilt, getConeGeo(0.58, 1.08, 14), mainMat, 0, 0.18, 0);
     addPart(bodyTilt, getCylGeo(0.6, 0.6, 0.12, 14), darkTrim, 0, -0.3, 0);
     addPart(bodyTilt, getTorusGeo(0.56, 0.05, 7, 16), goldMat, 0, -0.18, 0, Math.PI * 0.5, 0, 0);
     addPart(headGroup, getCylGeo(0.56, 0.62, 0.05, 14), darkTrim, 0, 0.42, 0);
     addPart(headGroup, getTorusGeo(0.2, 0.024, 6, 14), goldMat, 0, 0.72, 0, Math.PI * 0.5, 0, 0);
     addPart(headGroup, getSphereGeo(0.11, 10, 8), getSharedMat([255, 215, 90], { emissive: [255, 190, 60], emissiveIntensity: 1.5 }), 0, 0.84, 0);
+    attachFlowingCape(0.16, -0.44, 0.34, 0.26, [225, 92, 42], [255, 210, 80]);
     addStylizedFace(bodyTilt, 0.33, 0.08, 0.1, 0.58, null, { mouth: false, browTilt: 0.22 });
     buildStylizedLimbs(0.02, 0.54, -0.43, 0.21, 0.86, [48, 45, 56], getSharedMat([255, 160, 75], { roughness: 0.4 }));
   } else if (skinId === 'crystal') {
@@ -1489,16 +1880,17 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.66, 0.12, 0.18, 0.56, null, { mouth: false, visor: [90, 235, 255] });
     buildStylizedLimbs(0.12, 0.68, -0.26, 0.26, 0.78, [48, 45, 58], getSharedMat([120, 225, 255], { emissive: [75, 200, 240], emissiveIntensity: 0.65 }));
   } else if (skinId === 'penta') {
-    // Stylized Star-Ranger
+    // Stylized Star-Ranger + flowing hero scarf
     addPart(bodyTilt, getCylGeo(0.57, 0.59, 0.88, 5), mainMat, 0, 0.09, 0);
     addPart(bodyTilt, getCylGeo(0.62, 0.62, 0.11, 5), darkTrim, 0, -0.28, 0);
     addPart(bodyTilt, getOctaGeo(0.13, 0.55), goldMat, 0, -0.02, 0.53);
     addPart(headGroup, getCylGeo(0.26, 0.26, 0.1, 10), goldMat, 0, 0.55, 0);
     addPart(headGroup, getCylGeo(0.15, 0.15, 0.11, 10), getSharedMat([255, 235, 140], { emissive: [255, 215, 95], emissiveIntensity: 1.3 }), 0, 0.6, 0);
+    attachFlowingCape(0.28, -0.52, 0.26, 0.27, [235, 78, 92], [255, 218, 86]);
     addStylizedFace(bodyTilt, 0.47, 0.18, 0.16, 0.92, null, { mouth: true, blush: true });
     buildStylizedLimbs(0.15, 0.6, -0.43, 0.22, 0.9, [48, 86, 62], goldMat);
   } else if (skinId === 'shadow') {
-    // Stylized Phantom Ronin Assassin with crossed twin katana hilts & scarf
+    // Stylized Phantom Ronin Assassin with crossed twin katana hilts & 3-segment flowing scarf-cape
     addPart(bodyTilt, getBevelBoxGeo(0.94, 0.78, 0.94, 0.13), mainMat, 0, 0.09, 0);
     addPart(bodyTilt, getTorusGeo(0.46, 0.09, 7, 16), getSharedMat([84, 52, 148], { roughness: 0.82 }), 0, 0.44, 0, Math.PI * 0.5, 0, 0);
     addPart(headGroup, getConeGeo(0.72, 0.44, 4), darkTrim, 0, 0.68, 0, 0, Math.PI * 0.25, 0);
@@ -1507,10 +1899,7 @@ export function buildFighterRig(
     addPart(bodyTilt, getCylGeo(0.032, 0.036, 0.95, 8), darkTrim, 0, 0.2, -0.48, 0, 0, -0.68);
     addPart(bodyTilt, getCylGeo(0.045, 0.045, 0.06, 8), goldMat, 0.34, 0.58, -0.48, 0, 0, -0.68);
     addPart(bodyTilt, getCylGeo(0.045, 0.045, 0.06, 8), goldMat, -0.34, 0.58, -0.48, 0, 0, 0.68);
-    capeGroup = new THREE.Group();
-    capeGroup.position.set(0, 0.22, -0.5);
-    addPart(capeGroup, getBevelBoxGeo(0.86, 0.88, 0.07, 0.02), getSharedMat([56, 38, 102], { roughness: 0.88 }), 0, -0.34, 0);
-    bodyTilt.add(capeGroup);
+    attachFlowingCape(0.24, -0.5, 0.72, 0.28, [64, 42, 118], [160, 108, 255]);
     const orbMat = getSharedMat([165, 110, 255], { emissive: [140, 85, 255], emissiveIntensity: 1.65 });
     const o1 = addPart(bodyTilt, getSphereGeo(0.09, 10, 8), orbMat, -0.7, 0.34, 0);
     const o2 = addPart(bodyTilt, getSphereGeo(0.075, 10, 8), orbMat, 0.7, 0.5, 0.1);
@@ -1518,7 +1907,7 @@ export function buildFighterRig(
     addStylizedFace(bodyTilt, 0.49, 0.15, 0.18, 0.98, [195, 130, 255], { mouth: false, browTilt: 0.24 });
     buildStylizedLimbs(0.16, 0.6, -0.43, 0.22, 0.95, [32, 26, 56], getSharedMat([120, 82, 195], { roughness: 0.4 }));
   } else if (skinId === 'king') {
-    // Stylized Royal Monarch with ermine-trimmed crimson mantle & jeweled crown
+    // Stylized Royal Monarch with ermine-trimmed crimson 3-segment mantle & jeweled crown
     addPart(bodyTilt, getCylGeo(0.57, 0.57, 0.94, 8), mainMat, 0, 0.1, 0);
     addPart(bodyTilt, getCylGeo(0.61, 0.61, 0.11, 8), goldMat, 0, -0.2, 0);
     addPart(bodyTilt, getTorusGeo(0.52, 0.08, 7, 16), mWhiteMat(), 0, 0.48, 0, Math.PI * 0.5, 0, 0);
@@ -1528,10 +1917,7 @@ export function buildFighterRig(
       addPart(headGroup, getConeGeo(0.075, 0.26, 4), goldMat, Math.cos(a) * 0.4, 0.88, Math.sin(a) * 0.4);
     }
     addPart(headGroup, getOctaGeo(0.08, 1.1), getSharedMat(C_RED, { emissive: C_RED, emissiveIntensity: 1.35 }), 0, 0.68, 0.54);
-    capeGroup = new THREE.Group();
-    capeGroup.position.set(0, 0.24, -0.54);
-    addPart(capeGroup, getBevelBoxGeo(0.98, 1.06, 0.08, 0.02), getSharedMat([172, 28, 42], { roughness: 0.85 }), 0, -0.4, 0);
-    bodyTilt.add(capeGroup);
+    attachFlowingCape(0.24, -0.54, 0.96, 0.34, [172, 28, 42], [242, 245, 252]);
     addStylizedFace(bodyTilt, 0.54, 0.2, 0.18, 0.9, null, { mouth: true, browTilt: 0.12 });
     buildStylizedLimbs(0.2, 0.64, -0.5, 0.23, 0.98, [85, 58, 36], goldMat);
   } else {
@@ -1596,9 +1982,16 @@ export function buildFighterRig(
     headGroup,
     armLGroup,
     armRGroup,
+    armLElbow,
+    armRElbow,
     legLGroup,
     legRGroup,
+    legLKnee,
+    legRKnee,
     capeGroup,
+    capeSegments,
+    lastHeading: 0,
+    capeTurnLag: 0,
     weaponMount,
     orbits,
     tintMaterials,
@@ -1632,6 +2025,7 @@ export function animateFighterRig(
   const ph = anim.phase || 0;
   const idleT = anim.idleT || 0;
   const atk = anim.atk || 0;
+  const airY = Math.max(0, anim.airY || 0);
   const sSin = Math.sin(ph);
   const cCos = Math.cos(ph);
 
@@ -1666,37 +2060,75 @@ export function animateFighterRig(
   const locX = dirX * cy - dirZ * sy;
   const locZ = dirX * sy + dirZ * cy;
 
-  // Directional opposing leg stride + swing-phase vertical foot lift (zero moonwalk / ice-skating)
+  // Directional opposing leg stride + knee flexion + swing-phase vertical foot lift
   const effSpd = Math.min(1.2, Math.max(spd, moveMag * 0.85));
   const strideAmp = 0.66 * effSpd;
   const stepZ = sSin * strideAmp * locZ;
   const stepX = sSin * strideAmp * locX;
 
-  rig.legLGroup.rotation.x = -stepZ;
-  rig.legRGroup.rotation.x = stepZ;
+  const airTuck = Math.min(1, airY * 0.65);
+  rig.legLGroup.rotation.x = -stepZ - airTuck * 0.35;
+  rig.legRGroup.rotation.x = stepZ - airTuck * 0.22;
   rig.legLGroup.rotation.z = stepX > 0 ? stepX * 0.52 : stepX * 0.86;
   rig.legRGroup.rotation.z = -stepX < 0 ? -stepX * 0.52 : -stepX * 0.86;
+
+  // Knee articulation: bend backward during recovery swing / foot lift & airborne tuck
+  const kneeLSwing = Math.max(0, -stepZ) * 0.72 + Math.max(0, cCos) * 0.42 * effSpd;
+  const kneeRSwing = Math.max(0, stepZ) * 0.72 + Math.max(0, -cCos) * 0.42 * effSpd;
+  rig.legLKnee.rotation.x = 0.08 + kneeLSwing + airTuck * 0.62;
+  rig.legRKnee.rotation.x = 0.08 + kneeRSwing + airTuck * 0.55;
 
   const liftAmp = 0.13 * Math.min(1, effSpd);
   rig.legLGroup.position.y = -0.2 + Math.max(0, cCos) * liftAmp;
   rig.legRGroup.position.y = -0.2 + Math.max(0, -cCos) * liftAmp;
 
-  // Arms in true opposition to legs + lateral balance on strafe
+  // Arms in true opposition to legs + elbow curl during run, guard & strike
   const armSign = Math.abs(locZ) >= 0.22 ? Math.sign(locZ) : 0.7;
   const armSw = sSin * 0.54 * effSpd * armSign;
-  rig.armLGroup.rotation.x = armSw - Math.abs(atk) * 0.24;
-  rig.armRGroup.rotation.x = -armSw + atk * 1.15;
-  rig.armLGroup.rotation.z = -stepX * 0.22;
-  rig.armRGroup.rotation.z = stepX * 0.22;
-  rig.armRGroup.rotation.y = atk ? atk * 0.24 * (anim.atkDir || 1) : 0;
+  const blk = anim.blockT && anim.blockT > 0 ? Math.min(1, anim.blockT * 4) : 0;
+  if (blk > 0.05) {
+    rig.armLGroup.rotation.x = -0.95 * blk;
+    rig.armLGroup.rotation.y = 0.42 * blk;
+    rig.armLGroup.rotation.z = 0.24 * blk;
+    rig.armLElbow.rotation.x = -0.82 * blk;
+    rig.armRGroup.rotation.x = atk ? -armSw + atk * 1.15 : -0.68 * blk;
+    rig.armRGroup.rotation.y = atk ? atk * 0.24 * (anim.atkDir || 1) : -0.36 * blk;
+    rig.armRGroup.rotation.z = -0.22 * blk;
+    rig.armRElbow.rotation.x = atk ? -0.35 - Math.max(0, -atk) * 0.65 : -0.65 * blk;
+  } else {
+    rig.armLGroup.rotation.x = armSw - Math.abs(atk) * 0.24;
+    rig.armLGroup.rotation.y = 0;
+    rig.armLElbow.rotation.x = -0.24 - Math.max(0, -armSw) * 0.55 - effSpd * 0.22;
+    rig.armRGroup.rotation.x = -armSw + atk * 1.15;
+    rig.armLGroup.rotation.z = -stepX * 0.22;
+    rig.armRGroup.rotation.z = stepX * 0.22;
+    rig.armRGroup.rotation.y = atk ? atk * 0.24 * (anim.atkDir || 1) : 0;
+    // Forearm coils back during windup (atk < 0) and snaps forward on slash (atk > 0)
+    const windCoil = atk < 0 ? -atk * 0.85 : 0;
+    const strikeSnap = atk > 0 ? atk * 0.22 : 0;
+    rig.armRElbow.rotation.x = -0.34 - windCoil + strikeSnap - Math.max(0, armSw) * 0.35;
+  }
 
   // Head subtle squash/bob
   rig.headGroup.position.y = Math.sin(idleT * 2.4) * 0.016 + Math.abs(cCos) * 0.024 * effSpd;
   rig.headGroup.rotation.x = -(anim.pitch || 0) * 0.28;
 
-  // Cape flutter
+  // Multi-segment cape/scarf cloth wave physics reacting to velocity, jump lift & turn lag
   if (rig.capeGroup) {
-    rig.capeGroup.rotation.x = 0.22 * spd + Math.sin(idleT * 3.8 + ph * 2) * (0.04 + 0.07 * spd);
+    const h = anim.heading ?? rig.lastHeading;
+    let dH = h - rig.lastHeading;
+    while (dH > Math.PI) dH -= Math.PI * 2;
+    while (dH < -Math.PI) dH += Math.PI * 2;
+    rig.lastHeading = h;
+    rig.capeTurnLag = rig.capeTurnLag * 0.84 + Math.max(-0.55, Math.min(0.55, dH * 3.5)) * 0.16;
+
+    const baseBillow = 0.08 + 0.38 * effSpd + Math.min(0.45, airY * 0.25) + Math.abs(atk) * 0.14;
+    for (let k = 0; k < rig.capeSegments.length; k++) {
+      const seg = rig.capeSegments[k];
+      const wave = Math.sin(idleT * (4.2 + effSpd * 4.5) - k * 1.15 + ph * 0.6) * (0.045 + 0.12 * effSpd);
+      seg.rotation.x = (k === 0 ? baseBillow : baseBillow * 0.22) + wave;
+      seg.rotation.z = rig.capeTurnLag * (0.45 + k * 0.28) - (anim.roll || 0) * 0.4;
+    }
   }
 
   // Orbiting crystals / spheres & wearable crown spin

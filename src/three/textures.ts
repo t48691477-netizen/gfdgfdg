@@ -10,6 +10,11 @@ export interface ProceduralTextureSet {
   woodMap: THREE.CanvasTexture;
   shadowMap: THREE.CanvasTexture;
   sparkMap: THREE.CanvasTexture;
+  mistMap: THREE.CanvasTexture;
+  decalScorch: THREE.CanvasTexture;
+  decalCrack: THREE.CanvasTexture;
+  decalFrost: THREE.CanvasTexture;
+  decalFoot: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -311,12 +316,151 @@ export function createSparkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+export function createMistTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const gr = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,0.42)');
+  gr.addColorStop(0.45, 'rgba(255,255,255,0.22)');
+  gr.addColorStop(0.8, 'rgba(255,255,255,0.06)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createScorchDecalTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const cx = size * 0.5;
+  const gr = ctx.createRadialGradient(cx, cx, 8, cx, cx, cx - 6);
+  gr.addColorStop(0, 'rgba(10,8,10,0.92)');
+  gr.addColorStop(0.32, 'rgba(22,16,14,0.82)');
+  gr.addColorStop(0.62, 'rgba(34,24,18,0.46)');
+  gr.addColorStop(1, 'rgba(18,14,12,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(cx, cx, cx - 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soot rays & glowing crater rim cracks
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2 + seededNoise(i, 1, 501) * 0.25;
+    const len = cx * (0.45 + seededNoise(i, 2, 501) * 0.45);
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,115,40,0.26)' : 'rgba(12,10,12,0.58)';
+    ctx.lineWidth = i % 3 === 0 ? 2 : 3.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 10, cx + Math.sin(a) * 10);
+    ctx.lineTo(cx + Math.cos(a) * len, cx + Math.sin(a) * len);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createCrackDecalTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const cx = size * 0.5;
+  const gr = ctx.createRadialGradient(cx, cx, 4, cx, cx, cx * 0.85);
+  gr.addColorStop(0, 'rgba(16,18,24,0.68)');
+  gr.addColorStop(0.45, 'rgba(22,24,30,0.26)');
+  gr.addColorStop(1, 'rgba(20,20,24,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 11; i++) {
+    let ang = (i / 11) * Math.PI * 2 + seededNoise(i, 1, 613) * 0.3;
+    let x = cx;
+    let y = cx;
+    ctx.strokeStyle = 'rgba(12,14,22,0.88)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 5; s++) {
+      ang += (seededNoise(i, s + 2, 613) - 0.5) * 0.65;
+      const step = 16 + seededNoise(i, s + 8, 613) * 14;
+      x += Math.cos(ang) * step;
+      y += Math.sin(ang) * step;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,215,140,0.18)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createFrostDecalTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const cx = size * 0.5;
+  const gr = ctx.createRadialGradient(cx, cx, 8, cx, cx, cx * 0.88);
+  gr.addColorStop(0, 'rgba(185,244,255,0.82)');
+  gr.addColorStop(0.45, 'rgba(115,220,255,0.52)');
+  gr.addColorStop(0.8, 'rgba(95,195,255,0.16)');
+  gr.addColorStop(1, 'rgba(95,195,255,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = 'rgba(240,252,255,0.75)';
+  ctx.lineWidth = 2.2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const len = cx * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(cx, cx);
+    ctx.lineTo(cx + Math.cos(a) * len, cx + Math.sin(a) * len);
+    const bx = cx + Math.cos(a) * len * 0.55;
+    const by = cx + Math.sin(a) * len * 0.55;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(a + 0.65) * 24, by + Math.sin(a + 0.65) * 24);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(a - 0.65) * 24, by + Math.sin(a - 0.65) * 24);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createFootDecalTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = 'rgba(20,24,34,0.42)';
+  // Stylized left/right boot tread outline
+  const drawSole = (ox: number, oy: number) => {
+    ctx.beginPath();
+    ctx.ellipse(ox, oy - 10, 14, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(ox, oy + 20, 11, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  drawSole(42, 64);
+  drawSole(86, 56);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createProceduralTextureSet(kind: BiomeKind, maxAniso: number): ProceduralTextureSet {
   const ground = createGroundTextures(kind, maxAniso);
   const wall = createWallTextures(maxAniso);
   const woodMap = createWoodTexture(maxAniso);
   const shadowMap = createContactShadowTexture();
   const sparkMap = createSparkTexture();
+  const mistMap = createMistTexture();
+  const decalScorch = createScorchDecalTexture();
+  const decalCrack = createCrackDecalTexture();
+  const decalFrost = createFrostDecalTexture();
+  const decalFoot = createFootDecalTexture();
   return {
     groundMap: ground.map,
     groundBump: ground.bump,
@@ -325,6 +469,11 @@ export function createProceduralTextureSet(kind: BiomeKind, maxAniso: number): P
     woodMap,
     shadowMap,
     sparkMap,
+    mistMap,
+    decalScorch,
+    decalCrack,
+    decalFrost,
+    decalFoot,
     dispose: () => {
       ground.map.dispose();
       ground.bump.dispose();
@@ -333,6 +482,11 @@ export function createProceduralTextureSet(kind: BiomeKind, maxAniso: number): P
       woodMap.dispose();
       shadowMap.dispose();
       sparkMap.dispose();
+      mistMap.dispose();
+      decalScorch.dispose();
+      decalCrack.dispose();
+      decalFrost.dispose();
+      decalFoot.dispose();
     },
   };
 }
